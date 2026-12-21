@@ -1135,7 +1135,17 @@ end
             --         end 
             --     })
             -- -- 
-             
+             -- Right Shift toggle
+local guiVisible = true
+library:connection(uis.InputBegan, function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        guiVisible = not guiVisible
+        if library.frame then
+            library.frame.Enabled = guiVisible
+        end
+    end
+end)
 
             return setmetatable(window, library)
         end
