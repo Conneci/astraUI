@@ -1,3909 +1,4349 @@
 
-local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
-local Storage = game:GetService("ReplicatedStorage")
+    local uis = game:GetService("UserInputService") 
+    local players = game:GetService("Players") 
+    local ws = game:GetService("Workspace")
+    local rs = game:GetService("ReplicatedStorage")
+    local http_service = game:GetService("HttpService")
+    local gui_service = game:GetService("GuiService")
+    local lighting = game:GetService("Lighting")
+    local run = game:GetService("RunService")
+    local stats = game:GetService("Stats")
+    local coregui = game:GetService("CoreGui")
+    local debris = game:GetService("Debris")
+    local tween_service = game:GetService("TweenService")
+    local sound_service = game:GetService("SoundService")
 
-local Player = Players.LocalPlayer
-local PlayerGui = Player:WaitForChild("PlayerGui")
+    local vec2 = Vector2.new
+    local vec3 = Vector3.new
+    local dim2 = UDim2.new
+    local dim = UDim.new 
+    local rect = Rect.new
+    local cfr = CFrame.new
+    local angle = CFrame.Angles
 
-local SAHUR_ID = "112342985897325"
-local ANIME_ID = "129689040592589"
+    local color = Color3.new
+    local rgb = Color3.fromRGB
+    local hex = Color3.fromHex
+    local rgbseq = ColorSequence.new
+    local rgbkey = ColorSequenceKeypoint.new
+    local numseq = NumberSequence.new
+    local numkey = NumberSequenceKeypoint.new
 
-for _, name in ipairs({
-    "AstraHook",
-    "AstraHookV3",
-    "AstraHookMini"
-}) do
-    local old = PlayerGui:FindFirstChild(name)
+    local camera = ws.CurrentCamera
+    local lp = players.LocalPlayer 
+    local mouse = lp:GetMouse() 
+    local gui_offset = gui_service:GetGuiInset().Y
 
-    if old then
-        old:Destroy()
-    end
-end
+    local max = math.max 
+    local floor = math.floor 
+    local min = math.min 
+    local abs = math.abs 
+    local noise = math.noise
+    local rad = math.rad 
+    local random = math.random 
+    local pow = math.pow 
 
---==================================================
--- COLORS
---==================================================
+    local main_event = rs:FindFirstChild("MainEvent")
+-- 
 
-local RGB = Color3.fromRGB
-local U = UDim2.fromOffset
+local milkyboy = {
+    target_selection = {
+        player = nil, 
+        time = os.clock(),
+        pass = false, 
+    },
+    misc = {
+        auto_shoot_clock = os.clock(), 
+        buying_armor = false 
+    }, 
+    config = {
+        saving = {current = {}}, 
+        luas = {}, 
+    },
 
-local C = {
-    Background = RGB(7, 7, 7),
-    Panel = RGB(12, 12, 12),
-    Element = RGB(19, 19, 19),
-    Border = RGB(35, 35, 35),
-    Dark = RGB(5, 5, 5),
+    drawings = {}, 
+    instances = {}, 
 
-    Text = RGB(218, 218, 218),
-    Muted = RGB(125, 125, 125),
+    connections = {},
+    typing_check = false, 
 
-    Accent = RGB(210, 22, 28)
+    delta = nil, 
+    radians = 0, 
+
+    directory = "MilkyBoy Skibidi",
 }
 
---==================================================
--- SETTINGS
---==================================================
-
-local S = {
-    Menu = true,
-    Preview = true,
-
-    Box = true,
-    Skeleton = false,
-    HealthBar = true,
-    Names = true,
-    Gradient = true,
-
-    Chams = false,
-    CustomColors = false,
-
-    Target = true,
-    Armor = true,
-    ArmorValues = true,
-    Damage = true,
-
-    Watermark = true,
-    Keybinds = true,
-
-    Animations = true,
-    Lock = false,
-
-    Rig = "R15",
-    BoxType = "full",
-    Pattern = "plasma",
-
-    Rotation = 0,
-    Thickness = 1,
-    PreviewHP = 85,
-
-    Speed = 40,
-    Intensity = 85,
-
-    Scale = 100,
-    HUDScale = 100,
-    HUDWidth = 210,
-
-    AnimationSpeed = 16,
-
-    Accent = C.Accent,
-
-    BoxColor = RGB(225, 225, 225),
-    SkeletonColor = RGB(240, 240, 240),
-    NameColor = RGB(225, 225, 225),
-
-    HPColor = RGB(100, 215, 135),
-    HPEnd = RGB(225, 60, 65),
-
-    ArmorColor = RGB(130, 165, 220),
-
-    ColorA = RGB(135, 85, 255),
-    ColorB = RGB(90, 195, 255)
-}
-
---==================================================
--- KEYBINDS
---==================================================
-
-local FeatureNames = {
-    Menu = "menu",
-    Preview = "esp preview",
-
-    Box = "box",
-    Skeleton = "skeleton",
-    HealthBar = "healthbar",
-    Names = "names",
-    Gradient = "gradient",
-
-    Chams = "chams",
-    CustomColors = "custom colors",
-
-    Target = "target hud",
-    Armor = "armor viewer",
-    ArmorValues = "armor values",
-    Damage = "damage effect",
-
-    Watermark = "watermark",
-    Keybinds = "keybind list",
-
-    Lock = "lock position",
-    Animations = "animations"
-}
-
-local FeatureOrder = {
-    "Menu",
-    "Preview",
-    "Box",
-    "Skeleton",
-    "HealthBar",
-    "Names",
-    "Gradient",
-    "Chams",
-    "CustomColors",
-    "Target",
-    "Armor",
-    "ArmorValues",
-    "Damage",
-    "Watermark",
-    "Keybinds",
-    "Lock",
-    "Animations"
-}
-
-local Binds = {}
-
-for _, key in ipairs(FeatureOrder) do
-    Binds[key] = {
-        Key = nil,
-        Mode = "toggle"
-    }
+if not LPH_OBFUSCATED then
+    getfenv().LPH_NO_VIRTUALIZE = function(...) return (...) end
 end
 
-Binds.Menu.Key = Enum.KeyCode.RightShift
-Binds.Target.Key = Enum.KeyCode.T
-Binds.Preview.Key = Enum.KeyCode.P
-Binds.Keybinds.Key = Enum.KeyCode.K
-Binds.Watermark.Key = Enum.KeyCode.U
-
-local Listening = nil
-local Held = {}
-
---==================================================
--- GUI
---==================================================
-
-local GUI = Instance.new("ScreenGui")
-
-GUI.Name = "AstraHook"
-GUI.ResetOnSpawn = false
-GUI.IgnoreGuiInset = false
-GUI.DisplayOrder = 50
-GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-GUI.Parent = PlayerGui
-
-local Connections = {}
-local Updates = {}
-
-local Refresh
-local OpenPicker
-local OpenBindMenu
-local SetRig
-local UpdateBindList
-local ResetPositions
-
-local Picker
-local BindMenu
-
-local Alive = true
-
---==================================================
--- HELPERS
---==================================================
-
-local function New(class, props, parent)
-    local obj = Instance.new(class)
-
-    for property, value in pairs(props or {}) do
-        obj[property] = value
-    end
-
-    obj.Parent = parent
-
-    return obj
-end
-
-local function Connect(signal, callback)
-    local con = signal:Connect(callback)
-
-    table.insert(Connections, con)
-
-    return con
-end
-
-GUI.Destroying:Connect(function()
-    Alive = false
-
-    for _, con in ipairs(Connections) do
-        con:Disconnect()
-    end
-
-    table.clear(Connections)
-end)
-
-local function Register(callback)
-    table.insert(Updates, callback)
-    callback()
-end
-
-local function Tween(obj, props, duration)
-    if not obj or not obj.Parent then
-        return
-    end
-
-    if not S.Animations then
-        for k, v in pairs(props) do
-            obj[k] = v
-        end
-
-        return
-    end
-
-    local speed = S.AnimationSpeed / 16
-
-    TweenService:Create(
-        obj,
-        TweenInfo.new(
-            (duration or 0.14) / speed,
-            Enum.EasingStyle.Quad,
-            Enum.EasingDirection.Out
-        ),
-        props
-    ):Play()
-end
-
-local function Frame(parent, size, pos, color)
-    return New("Frame", {
-        Size = size,
-        Position = pos,
-        BackgroundColor3 = color or C.Panel,
-        BorderSizePixel = 0
-    }, parent)
-end
-
-local function Clear(parent, size, pos)
-    local obj = Frame(parent, size, pos)
-
-    obj.BackgroundTransparency = 1
-
-    return obj
-end
-
-local function Stroke(parent, color)
-    return New("UIStroke", {
-        Color = color or C.Border,
-        Thickness = 1,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    }, parent)
-end
-
-local function Panel(parent, size, pos)
-    local obj = Frame(parent, size, pos, C.Background)
-
-    Stroke(obj)
-
-    return obj
-end
-
-local function Text(parent, value, size, pos, color, fontSize)
-    return New("TextLabel", {
-        Text = value,
-
-        Size = size,
-        Position = pos,
-
-        Font = Enum.Font.Code,
-        TextSize = fontSize or 12,
-
-        TextColor3 = color or C.Text,
-        TextXAlignment = Enum.TextXAlignment.Left,
-
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, parent)
-end
-
-local function Center(parent, value, size, pos, color, fontSize)
-    local label = Text(
-        parent,
-        value,
-        size,
-        pos,
-        color,
-        fontSize
-    )
-
-    label.TextXAlignment = Enum.TextXAlignment.Center
-
-    return label
-end
-
-local function Button(parent, value, size, pos)
-    return New("TextButton", {
-        Size = size,
-        Position = pos,
-
-        Text = value,
-
-        TextColor3 = C.Text,
-        Font = Enum.Font.Code,
-        TextSize = 12,
-
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-
-        AutoButtonColor = false
-    }, parent)
-end
-
-local function Line(parent, y)
-    return Frame(
-        parent,
-        UDim2.new(1, 0, 0, 1),
-        U(0, y),
-        C.Border
-    )
-end
-
-local Root = Clear(
-    GUI,
-    UDim2.fromScale(1, 1),
-    U(0, 0)
-)
-
---==================================================
--- DRAG SYSTEM
---==================================================
-
-local ActiveDrag = nil
-
-local function StartDrag(callback)
-    ActiveDrag = callback
-end
-
-Connect(UIS.InputChanged, function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement then
-        if ActiveDrag then
-            ActiveDrag(input.Position)
-        end
-    end
-end)
-
-Connect(UIS.InputEnded, function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        ActiveDrag = nil
-    end
-end)
-
-local function Drag(window, handle)
-    handle.Active = true
-
-    handle.InputBegan:Connect(function(input)
-        if S.Lock then
-            return
-        end
-
-        if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
-            return
-        end
-
-        local start = input.Position
-        local original = window.AbsolutePosition
-
-        StartDrag(function(mouse)
-            if S.Lock then
-                return
-            end
-
-            local delta = mouse - start
-
-            local x = original.X + delta.X
-            local y = original.Y + delta.Y
-
-            local screen = Root.AbsoluteSize
-            local size = window.AbsoluteSize
-
-            x = math.clamp(
-                x,
-                0,
-                math.max(0, screen.X - size.X)
-            )
-
-            y = math.clamp(
-                y,
-                0,
-                math.max(0, screen.Y - size.Y)
-            )
-
-            window.Position = U(
-                x + size.X * window.AnchorPoint.X,
-                y + size.Y * window.AnchorPoint.Y
-            )
-        end)
-    end)
-end
-
---==================================================
--- NOTIFICATIONS
---==================================================
-
-local Notice = Panel(
-    Root,
-    U(245, 27),
-    UDim2.new(0, 12, 1, -45)
-)
-
-Notice.Visible = false
-Notice.ZIndex = 90
-
-local NoticeAccent = Frame(
-    Notice,
-    U(2, 27),
-    U(0, 0),
-    S.Accent
-)
-
-local NoticeText = Text(
-    Notice,
-    "",
-    U(230, 27),
-    U(9, 0)
-)
-
-local NoticeRevision = 0
-
-local function Notify(message)
-    NoticeRevision += 1
-
-    local revision = NoticeRevision
-
-    NoticeText.Text = message
-    NoticeAccent.BackgroundColor3 = S.Accent
-
-    Notice.Visible = true
-
-    task.delay(2.5, function()
-        if Alive and revision == NoticeRevision then
-            Notice.Visible = false
-        end
-    end)
-end
-
---==================================================
--- KEYBIND HELPERS
---==================================================
-
-local function KeyName(key)
-    if not key then
-        return "None"
-    end
-
-    local special = {
-        RightShift = "RShift",
-        LeftShift = "LShift",
-
-        RightControl = "RCtrl",
-        LeftControl = "LCtrl",
-
-        RightAlt = "RAlt",
-        LeftAlt = "LAlt",
-
-        MouseButton3 = "MB3",
-
-        Space = "Space"
+-- library init
+    local library = {
+        directory = "MilkyBoy Skibidi",
+        folders = {
+            "/fonts",
+            "/configs"
+        },
+        flags = {},
+        config_flags = {},
+        guis = {}, 
+        connections = {},   
+
+        current_tab, 
+        current_element_open, 
+        dock_button_holder,  
+        font, 
+        keybind_list
     }
 
-    return special[key.Name] or key.Name
-end
-
-local function ReadKey(input)
-    if input.UserInputType == Enum.UserInputType.Keyboard then
-        if input.KeyCode ~= Enum.KeyCode.Unknown then
-            return input.KeyCode
-        end
-    end
-
-    if input.UserInputType == Enum.UserInputType.MouseButton3 then
-        return Enum.UserInputType.MouseButton3
-    end
-
-    return nil
-end
-
-local function SetFeature(key, value)
-    local bind = Binds[key]
-
-    if bind and bind.Mode == "always" then
-        S[key] = true
-    else
-        S[key] = value
-    end
-
-    if Refresh then
-        Refresh()
-    end
-end
-
-local function BindButton(parent, key, pos, width)
-    local b = Button(
-        parent,
-        "",
-        U(width or 60, 18),
-        pos
-    )
-
-    b.TextXAlignment = Enum.TextXAlignment.Right
-    b.TextSize = 11
-
-    Register(function()
-        local bind = Binds[key]
-
-        if Listening == key then
-            b.Text = "[...]"
-            b.TextColor3 = S.Accent
-        else
-            b.Text = "[" .. KeyName(bind.Key) .. "]"
-
-            b.TextColor3 = bind.Key
-                and C.Text
-                or C.Muted
-        end
-    end)
-
-    b.MouseButton1Click:Connect(function()
-        if BindMenu then
-            BindMenu.Visible = false
-        end
-
-        Listening = key
-
-        if Refresh then
-            Refresh()
-        end
-    end)
-
-    b.MouseButton2Click:Connect(function()
-        Listening = nil
-
-        OpenBindMenu(key, b)
-    end)
-
-    return b
-end
-
---==================================================
--- MAIN WINDOW
---==================================================
-
-local Holder = Panel(
-    Root,
-    U(490, 420),
-    UDim2.new(0.5, -100, 0.5, 0)
-)
-
-Holder.AnchorPoint = Vector2.new(0.5, 0.5)
-
-local MainScale = New("UIScale", {
-    Scale = 1
-}, Holder)
-
-local Header = Frame(
-    Holder,
-    U(490, 23),
-    U(0, 0),
-    C.Background
-)
-
-local Title = Text(
-    Header,
-    "AstraHook",
-    U(200, 23),
-    U(8, 0),
-    C.Text,
-    13
-)
-
-Drag(Holder, Header)
-
-Line(Holder, 23)
-
-local Tabs = Frame(
-    Holder,
-    U(490, 29),
-    U(0, 24),
-    C.Panel
-)
-
-Line(Holder, 53)
-
-local Indicator = Frame(
-    Tabs,
-    U(122, 1),
-    U(0, 28),
-    S.Accent
-)
-
-Indicator.ZIndex = 3
-
-local Pages = {}
-local TabButtons = {}
-
-local CurrentTab = "visuals"
-
-local TabNames = {
-    "combat",
-    "visuals",
-    "local",
-    "ui"
-}
-
-local function SelectTab(name)
-    CurrentTab = name
-
-    if Picker then
-        Picker.Visible = false
-    end
-
-    if BindMenu then
-        BindMenu.Visible = false
-    end
-
-    Listening = nil
-
-    for i, tabName in ipairs(TabNames) do
-        local active = name == tabName
-
-        Pages[tabName].Visible = active
-
-        Tween(TabButtons[tabName], {
-            TextColor3 = active and C.Text or C.Muted
-        })
-
-        if active then
-            Tween(Indicator, {
-                Position = U(
-                    math.floor((i - 1) * 122.5),
-                    28
-                ),
-
-                BackgroundColor3 = S.Accent
-            })
-
-            local page = Pages[tabName]
-
-            page.Position = U(10, 69)
-
-            Tween(page, {
-                Position = U(10, 64)
-            }, 0.16)
-        end
-    end
-
-    if Refresh then
-        Refresh()
-    end
-end
-
-for i, name in ipairs(TabNames) do
-    local x = math.floor((i - 1) * 122.5)
-    local nextX = math.floor(i * 122.5)
-
-    local b = Button(
-        Tabs,
-        name,
-        U(nextX - x, 28),
-        U(x, 0)
-    )
-
-    TabButtons[name] = b
-
-    Pages[name] = Clear(
-        Holder,
-        U(470, 345),
-        U(10, 64)
-    )
-
-    Pages[name].Visible = false
-
-    if i > 1 then
-        Frame(
-            Tabs,
-            U(1, 29),
-            U(x, 0),
-            C.Border
-        )
-    end
-
-    b.MouseButton1Click:Connect(function()
-        SelectTab(name)
-    end)
-end
-
---==================================================
--- GROUPBOX
---==================================================
-
-local function Group(page, name, right)
-    local group = Frame(
-        page,
-        U(229, 344),
-        U(right and 240 or 1, 0),
-        C.Panel
-    )
-
-    Stroke(group)
-
-    local label = Text(
-        group,
-        " " .. name .. " ",
-        U(#name * 7 + 15, 15),
-        U(7, -8),
-        C.Text,
-        12
-    )
-
-    label.BackgroundTransparency = 0
-    label.BackgroundColor3 = C.Panel
-
-    return group
-end
-
---==================================================
--- TOGGLE
---==================================================
-
-local function Toggle(parent, title, key, y)
-    local row = Clear(
-        parent,
-        U(207, 19),
-        U(11, y)
-    )
-
-    local box = Frame(
-        row,
-        U(11, 11),
-        U(0, 4),
-        RGB(31, 31, 31)
-    )
-
-    local fill = Frame(
-        box,
-        U(0, 0),
-        UDim2.fromScale(0.5, 0.5),
-        S.Accent
-    )
-
-    fill.AnchorPoint = Vector2.new(0.5, 0.5)
-
-    local label = Text(
-        row,
-        title,
-        U(132, 19),
-        U(18, 0)
-    )
-
-    local click = Button(
-        row,
-        "",
-        U(148, 19),
-        U(0, 0)
-    )
-
-    BindButton(
-        row,
-        key,
-        U(148, 0),
-        59
-    )
-
-    click.MouseButton1Click:Connect(function()
-        local bind = Binds[key]
-
-        if bind.Mode == "always" then
-            bind.Mode = "toggle"
-        elseif bind.Mode == "hold" then
-            bind.Mode = "toggle"
-        end
-
-        Held[key] = nil
-
-        SetFeature(key, not S[key])
-    end)
-
-    click.MouseEnter:Connect(function()
-        Tween(label, {
-            TextColor3 = RGB(255, 255, 255)
-        })
-    end)
-
-    click.MouseLeave:Connect(function()
-        Tween(label, {
-            TextColor3 = S[key] and C.Text or C.Muted
-        })
-    end)
-
-    Register(function()
-        Tween(fill, {
-            Size = S[key] and U(11, 11) or U(0, 0),
-            BackgroundColor3 = S.Accent
-        })
-
-        Tween(label, {
-            TextColor3 = S[key] and C.Text or C.Muted
-        })
-    end)
-
-    return row
-end
-
---==================================================
--- ACTION BUTTON
---==================================================
-
-local function Action(parent, title, y, callback)
-    local b = Button(
-        parent,
-        title,
-        U(207, 21),
-        U(11, y)
-    )
-
-    b.BackgroundTransparency = 0
-    b.BackgroundColor3 = C.Element
-
-    local border = Stroke(b)
-
-    b.MouseEnter:Connect(function()
-        Tween(border, {
-            Color = S.Accent
-        })
-    end)
-
-    b.MouseLeave:Connect(function()
-        Tween(border, {
-            Color = C.Border
-        })
-    end)
-
-    b.MouseButton1Click:Connect(callback)
-
-    return b
-end
-
---==================================================
--- SELECTOR
--- FIXED LEFT / RIGHT BUTTONS
---==================================================
-
-local function Selector(parent, title, key, options, y, callback)
-    Text(
-        parent,
-        title,
-        U(207, 16),
-        U(11, y),
-        C.Text
-    )
-
-    local bar = Frame(
-        parent,
-        U(207, 19),
-        U(11, y + 17),
-        C.Element
-    )
-
-    local left = Button(
-        bar,
-        "<",
-        U(28, 19),
-        U(0, 0)
-    )
-
-    local right = Button(
-        bar,
-        ">",
-        U(28, 19),
-        U(179, 0)
-    )
-
-    local value = Button(
-        bar,
-        "",
-        U(151, 19),
-        U(28, 0)
-    )
-
-    local function Cycle(direction)
-        local index = table.find(
-            options,
-            S[key]
-        ) or 1
-
-        index = ((index - 1 + direction) % #options) + 1
-
-        S[key] = options[index]
-
-        value.Text = tostring(S[key])
-
-        if callback then
-            callback(S[key])
-        end
-
-        if Refresh then
-            Refresh()
-        end
-    end
-
-    left.MouseButton1Click:Connect(function()
-        Cycle(-1)
-    end)
-
-    right.MouseButton1Click:Connect(function()
-        Cycle(1)
-    end)
-
-    value.MouseButton1Click:Connect(function()
-        Cycle(1)
-    end)
-
-    value.MouseButton2Click:Connect(function()
-        Cycle(-1)
-    end)
-
-    for _, arrow in ipairs({left, right}) do
-        arrow.MouseEnter:Connect(function()
-            Tween(arrow, {
-                TextColor3 = S.Accent
-            })
-        end)
-
-        arrow.MouseLeave:Connect(function()
-            Tween(arrow, {
-                TextColor3 = C.Text
-            })
-        end)
-    end
-
-    Register(function()
-        value.Text = tostring(S[key])
-    end)
-
-    return bar
-end
-
---==================================================
--- SLIDER
---==================================================
-
-local function Slider(
-    parent,
-    title,
-    key,
-    minimum,
-    maximum,
-    y,
-    suffix,
-    callback,
-    width
-)
-    width = width or 207
-
-    Text(
-        parent,
-        title,
-        U(width, 15),
-        U(11, y)
-    )
-
-    local bar = Frame(
-        parent,
-        U(width, 15),
-        U(11, y + 17),
-        C.Element
-    )
-
-    local fill = Frame(
-        bar,
-        U(0, 15),
-        U(0, 0),
-        S.Accent
-    )
-
-    local value = Center(
-        bar,
-        "",
-        U(width, 15),
-        U(0, 0),
-        RGB(245, 245, 245),
-        11
-    )
-
-    value.TextStrokeTransparency = 0.55
-    value.TextStrokeColor3 = RGB(0, 0, 0)
-
-    local click = Button(
-        bar,
-        "",
-        U(width, 15),
-        U(0, 0)
-    )
-
-    local function Draw(animated)
-        local percent = math.clamp(
-            (S[key] - minimum) / (maximum - minimum),
-            0,
-            1
-        )
-
-        local size = UDim2.new(percent, 0, 1, 0)
-
-        if animated then
-            Tween(fill, {
-                Size = size,
-                BackgroundColor3 = S.Accent
-            }, 0.1)
-        else
-            fill.Size = size
-            fill.BackgroundColor3 = S.Accent
-        end
-
-        value.Text = tostring(math.round(S[key]))
-            .. (suffix or "")
-    end
-
-    local function Change(x)
-        local percent = math.clamp(
-            (x - bar.AbsolutePosition.X)
-                / math.max(1, bar.AbsoluteSize.X),
-            0,
-            1
-        )
-
-        S[key] = math.round(
-            minimum + (maximum - minimum) * percent
-        )
-
-        Draw(false)
-
-        if callback then
-            callback(S[key])
-        end
-    end
-
-    click.MouseButton1Down:Connect(function(x)
-        Change(x)
-
-        StartDrag(function(mouse)
-            Change(mouse.X)
-        end)
-    end)
-
-    Register(function()
-        Draw(true)
-    end)
-
-    return Draw
-end
-
---==================================================
--- COLOR PICKER BUTTON
---==================================================
-
-local function ColorOption(parent, title, key, y)
-    Text(
-        parent,
-        title,
-        U(165, 18),
-        U(11, y)
-    )
-
-    local color = Frame(
-        parent,
-        U(23, 11),
-        U(195, y + 4),
-        S[key]
-    )
-
-    local click = Button(
-        parent,
-        "",
-        U(207, 18),
-        U(11, y)
-    )
-
-    click.MouseButton1Click:Connect(function()
-        OpenPicker(key, title, click)
-    end)
-
-    Register(function()
-        color.BackgroundColor3 = S[key]
-    end)
-end
-
---==================================================
--- HSV COLOR PICKER
---==================================================
-
-Picker = Panel(
-    Root,
-    U(203, 220),
-    U(0, 0)
-)
-
-Picker.Visible = false
-Picker.ZIndex = 60
-
-local PickerTitle = Text(
-    Picker,
-    "color",
-    U(165, 23),
-    U(8, 0)
-)
-
-local PickerClose = Button(
-    Picker,
-    "x",
-    U(22, 22),
-    U(179, 0)
-)
-
-PickerClose.MouseButton1Click:Connect(function()
-    Picker.Visible = false
-end)
-
-Line(Picker, 23)
-
-local SV = Frame(
-    Picker,
-    U(158, 139),
-    U(8, 32),
-    RGB(255, 0, 0)
-)
-
-local White = Frame(
-    SV,
-    UDim2.fromScale(1, 1),
-    U(0, 0),
-    RGB(255, 255, 255)
-)
-
-New("UIGradient", {
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0),
-        NumberSequenceKeypoint.new(1, 1)
-    })
-}, White)
-
-local Black = Frame(
-    SV,
-    UDim2.fromScale(1, 1),
-    U(0, 0),
-    RGB(0, 0, 0)
-)
-
-New("UIGradient", {
-    Rotation = 90,
-
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(1, 0)
-    })
-}, Black)
-
-local SVMarker = Frame(
-    SV,
-    U(5, 5),
-    U(0, 0),
-    RGB(255, 255, 255)
-)
-
-SVMarker.AnchorPoint = Vector2.new(0.5, 0.5)
-
-Stroke(SVMarker, RGB(0, 0, 0))
-
-local SVButton = Button(
-    SV,
-    "",
-    UDim2.fromScale(1, 1),
-    U(0, 0)
-)
-
-local Hue = Frame(
-    Picker,
-    U(17, 139),
-    U(176, 32),
-    RGB(255, 255, 255)
-)
-
-local hueKeys = {}
-
-for i = 0, 6 do
-    table.insert(
-        hueKeys,
-        ColorSequenceKeypoint.new(
-            i / 6,
-            Color3.fromHSV(i / 6, 1, 1)
-        )
-    )
-end
-
-New("UIGradient", {
-    Rotation = 90,
-    Color = ColorSequence.new(hueKeys)
-}, Hue)
-
-local HueMarker = Frame(
-    Hue,
-    U(21, 2),
-    U(-2, 0),
-    RGB(255, 255, 255)
-)
-
-local HueButton = Button(
-    Hue,
-    "",
-    UDim2.fromScale(1, 1),
-    U(0, 0)
-)
-
-local Hex = New("TextBox", {
-    Size = U(110, 24),
-    Position = U(8, 183),
-
-    BackgroundColor3 = C.Element,
-    BorderSizePixel = 0,
-
-    Font = Enum.Font.Code,
-    TextSize = 12,
-
-    TextColor3 = C.Text,
-    Text = "#FFFFFF",
-
-    ClearTextOnFocus = false
-}, Picker)
-
-local Apply = Button(
-    Picker,
-    "apply",
-    U(67, 24),
-    U(126, 183)
-)
-
-Apply.BackgroundTransparency = 0
-Apply.BackgroundColor3 = C.Element
-
-local ActiveColorKey = nil
-local H, Sat, V = 0, 1, 1
-
-local function DrawPicker()
-    SV.BackgroundColor3 = Color3.fromHSV(H, 1, 1)
-
-    SVMarker.Position = UDim2.fromScale(
-        Sat,
-        1 - V
-    )
-
-    HueMarker.Position = UDim2.new(
-        0, -2,
-        H, -1
-    )
-
-    local color = Color3.fromHSV(H, Sat, V)
-
-    Hex.Text = "#" .. color:ToHex():upper()
-    Apply.TextColor3 = color
-end
-
-local function PlacePopup(popup, source)
-    local p = source.AbsolutePosition
-    local size = Root.AbsoluteSize
-    local popupSize = popup.AbsoluteSize
-
-    popup.Position = U(
-        math.clamp(
-            p.X + source.AbsoluteSize.X,
-            0,
-            math.max(0, size.X - popupSize.X - 5)
-        ),
-
-        math.clamp(
-            p.Y,
-            0,
-            math.max(0, size.Y - popupSize.Y - 5)
-        )
-    )
-end
-
-OpenPicker = function(key, title, source)
-    Listening = nil
-
-    if BindMenu then
-        BindMenu.Visible = false
-    end
-
-    ActiveColorKey = key
-
-    H, Sat, V = S[key]:ToHSV()
-
-    PickerTitle.Text = title
-    Picker.Visible = true
-
-    PlacePopup(Picker, source)
-
-    DrawPicker()
-end
-
-local function UpdateSV(x, y)
-    Sat = math.clamp(
-        (x - SV.AbsolutePosition.X) / SV.AbsoluteSize.X,
-        0,
-        1
-    )
-
-    V = 1 - math.clamp(
-        (y - SV.AbsolutePosition.Y) / SV.AbsoluteSize.Y,
-        0,
-        1
-    )
-
-    DrawPicker()
-end
-
-SVButton.MouseButton1Down:Connect(function(x, y)
-    UpdateSV(x, y)
-
-    StartDrag(function(mouse)
-        UpdateSV(mouse.X, mouse.Y)
-    end)
-end)
-
-local function UpdateHue(y)
-    H = math.clamp(
-        (y - Hue.AbsolutePosition.Y) / Hue.AbsoluteSize.Y,
-        0,
-        1
-    )
-
-    DrawPicker()
-end
-
-HueButton.MouseButton1Down:Connect(function(_, y)
-    UpdateHue(y)
-
-    StartDrag(function(mouse)
-        UpdateHue(mouse.Y)
-    end)
-end)
-
-local function ReadHex()
-    local str = Hex.Text:gsub("#", "")
-
-    if str:match("^%x%x%x%x%x%x$") then
-        local success, color = pcall(function()
-            return Color3.fromHex(str)
-        end)
-
-        if success then
-            H, Sat, V = color:ToHSV()
-        end
-    end
-
-    DrawPicker()
-end
-
-Hex.FocusLost:Connect(ReadHex)
-
-Apply.MouseButton1Click:Connect(function()
-    if not ActiveColorKey then
-        return
-    end
-
-    ReadHex()
-
-    S[ActiveColorKey] = Color3.fromHSV(H, Sat, V)
-
-    Picker.Visible = false
-
-    Refresh()
-end)
-
---==================================================
--- BIND MODE POPUP
---==================================================
-
-BindMenu = Panel(
-    Root,
-    U(120, 96),
-    U(0, 0)
-)
-
-BindMenu.Visible = false
-BindMenu.ZIndex = 65
-
-local ActiveBind = nil
-
-local BindTitle = Text(
-    BindMenu,
-    "keybind",
-    U(94, 21),
-    U(7, 0)
-)
-
-local BindClose = Button(
-    BindMenu,
-    "x",
-    U(20, 20),
-    U(99, 0)
-)
-
-BindClose.MouseButton1Click:Connect(function()
-    BindMenu.Visible = false
-end)
-
-Line(BindMenu, 21)
-
-local ModeButtons = {}
-
-for i, mode in ipairs({
-    "toggle",
-    "hold",
-    "always"
-}) do
-    local b = Button(
-        BindMenu,
-        mode,
-        U(108, 21),
-        U(6, 24 + (i - 1) * 23)
-    )
-
-    b.TextXAlignment = Enum.TextXAlignment.Left
-
-    ModeButtons[mode] = b
-
-    b.MouseButton1Click:Connect(function()
-        if not ActiveBind then
-            return
-        end
-
-        if ActiveBind == "Menu" and mode ~= "toggle" then
-            Notify("Menu requires toggle mode")
-            return
-        end
-
-        local bind = Binds[ActiveBind]
-
-        bind.Mode = mode
-
-        Held[ActiveBind] = nil
-
-        if mode == "always" then
-            S[ActiveBind] = true
-        elseif mode == "hold" then
-            S[ActiveBind] = false
-        end
-
-        BindMenu.Visible = false
-
-        Refresh()
-    end)
-end
-
-OpenBindMenu = function(key, source)
-    Picker.Visible = false
-
-    ActiveBind = key
-
-    BindTitle.Text = FeatureNames[key]
-
-    for mode, b in pairs(ModeButtons) do
-        local selected = Binds[key].Mode == mode
-
-        b.Text = (selected and "  + " or "    ") .. mode
-
-        b.TextColor3 = selected
-            and S.Accent
-            or C.Text
-    end
-
-    BindMenu.Visible = true
-
-    PlacePopup(BindMenu, source)
-end
-
---==================================================
--- WATERMARK
---==================================================
-
-local Watermark = Panel(
-    Root,
-    U(226, 23),
-    U(12, 12)
-)
-
-local WatermarkAccent = Frame(
-    Watermark,
-    UDim2.new(1, 0, 0, 1),
-    U(0, 0),
-    S.Accent
-)
-
-local WatermarkText = Center(
-    Watermark,
-    "AstraHook | 0 FPS | 0 PING",
-    U(226, 23),
-    U(0, 0),
-    C.Text,
-    11
-)
-
-Drag(Watermark, Watermark)
-
-local FrameCount = 0
-local FrameTime = 0
-
-Connect(RunService.RenderStepped, function(dt)
-    FrameCount += 1
-    FrameTime += dt
-
-    if FrameTime >= 0.5 then
-        local fps = math.round(FrameCount / FrameTime)
-
-        local ping = "--"
-
-        local success, result = pcall(function()
-            return Player:GetNetworkPing() * 1000
-        end)
-
-        if success then
-            ping = tostring(math.round(result))
-        end
-
-        WatermarkText.Text = string.format(
-            "AstraHook | %d FPS | %s PING",
-            fps,
-            ping
-        )
-
-        FrameCount = 0
-        FrameTime = 0
-    end
-end)
-
---==================================================
--- DYNAMIC KEYBIND LIST
---==================================================
-
-local KeyWindow = Panel(
-    Root,
-    U(195, 27),
-    UDim2.new(0, 12, 0.38, 0)
-)
-
-local KeyHeader = Frame(
-    KeyWindow,
-    U(195, 23),
-    U(0, 0),
-    C.Background
-)
-
-Text(
-    KeyHeader,
-    "keybinds",
-    U(170, 23),
-    U(8, 0)
-)
-
-local KeyAccent = Frame(
-    KeyWindow,
-    UDim2.new(1, 0, 0, 1),
-    U(0, 23),
-    S.Accent
-)
-
-Drag(KeyWindow, KeyHeader)
-
-local KeyRows = {}
-
-for _, key in ipairs(FeatureOrder) do
-    local row = Clear(
-        KeyWindow,
-        U(181, 19),
-        U(7, 27)
-    )
-
-    row.Visible = false
-
-    local label = Text(
-        row,
-        FeatureNames[key],
-        U(97, 19),
-        U(0, 0),
-        C.Text,
-        11
-    )
-
-    local value = Text(
-        row,
-        "",
-        U(84, 19),
-        U(97, 0),
-        C.Muted,
-        11
-    )
-
-    value.TextXAlignment = Enum.TextXAlignment.Right
-
-    local click = Button(
-        row,
-        "",
-        U(181, 19),
-        U(0, 0)
-    )
-
-    click.MouseButton1Click:Connect(function()
-        if Binds[key].Mode == "toggle" then
-            SetFeature(key, not S[key])
-        end
-    end)
-
-    KeyRows[key] = {
-        Row = row,
-        Label = label,
-        Value = value
+    local flags = library.flags
+    local config_flags = library.config_flags
+
+    local themes = {
+        preset = {
+            ["outline"] = rgb(32, 32, 38), -- 
+            ["inline"] = rgb(60, 55, 75), --
+            ["accent"] = hex("#7D98AF"), --
+            ["high_contrast"] = rgb(41, 41, 55),
+            ["low_contrast"] = rgb(35, 35, 47),
+            ["text"] = rgb(180, 180, 180),
+            ["text_outline"] = rgb(0, 0, 0),
+            ["glow"] = hex("#7D98AF"), 
+        }, 	
+
+        utility = {
+            ["outline"] = {
+                ["BackgroundColor3"] = {}, 	
+                ["Color"] = {}, 
+            },
+            ["inline"] = {
+                ["BackgroundColor3"] = {}, 	
+            },
+            ["accent"] = {
+                ["BackgroundColor3"] = {}, 	
+                ["TextColor3"] = {}, 
+                ["ImageColor3"] = {}, 
+                ["ScrollBarImageColor3"] = {} 
+            },
+            ["contrast"] = {
+                ["Color"] = {}, 	
+            },
+            ["text"] = {
+                ["TextColor3"] = {}, 	
+            },
+            ["text_outline"] = {
+                ["Color"] = {}, 	
+            },
+            ["glow"] = {
+                ["ImageColor3"] = {}, 	
+            }, 
+        }, 
+
+        find = {
+            ["Frame"] = "BackgroundColor3", 
+            ["TextLabel"] = "TextColor3", 
+            ["UIGradient"] = "Color",
+            ["UIStroke"] = "Color",
+            ["ImageLabel"] = "ImageColor3",
+            ["TextButton"] = "BackgroundColor3", 
+            ["ScrollingFrame"] = "ScrollBarImageColor3"
+        }
     }
-end
 
-UpdateBindList = function()
-    local count = 0
+    local keys = {
+        [Enum.KeyCode.LeftShift] = "LS",
+        [Enum.KeyCode.RightShift] = "RS",
+        [Enum.KeyCode.LeftControl] = "LC",
+        [Enum.KeyCode.RightControl] = "RC",
+        [Enum.KeyCode.Insert] = "INS",
+        [Enum.KeyCode.Backspace] = "BS",
+        [Enum.KeyCode.Return] = "Ent",
+        [Enum.KeyCode.LeftAlt] = "LA",
+        [Enum.KeyCode.RightAlt] = "RA",
+        [Enum.KeyCode.CapsLock] = "CAPS",
+        [Enum.KeyCode.One] = "1",
+        [Enum.KeyCode.Two] = "2",
+        [Enum.KeyCode.Three] = "3",
+        [Enum.KeyCode.Four] = "4",
+        [Enum.KeyCode.Five] = "5",
+        [Enum.KeyCode.Six] = "6",
+        [Enum.KeyCode.Seven] = "7",
+        [Enum.KeyCode.Eight] = "8",
+        [Enum.KeyCode.Nine] = "9",
+        [Enum.KeyCode.Zero] = "0",
+        [Enum.KeyCode.KeypadOne] = "Num1",
+        [Enum.KeyCode.KeypadTwo] = "Num2",
+        [Enum.KeyCode.KeypadThree] = "Num3",
+        [Enum.KeyCode.KeypadFour] = "Num4",
+        [Enum.KeyCode.KeypadFive] = "Num5",
+        [Enum.KeyCode.KeypadSix] = "Num6",
+        [Enum.KeyCode.KeypadSeven] = "Num7",
+        [Enum.KeyCode.KeypadEight] = "Num8",
+        [Enum.KeyCode.KeypadNine] = "Num9",
+        [Enum.KeyCode.KeypadZero] = "Num0",
+        [Enum.KeyCode.Minus] = "-",
+        [Enum.KeyCode.Equals] = "=",
+        [Enum.KeyCode.Tilde] = "~",
+        [Enum.KeyCode.LeftBracket] = "[",
+        [Enum.KeyCode.RightBracket] = "]",
+        [Enum.KeyCode.RightParenthesis] = ")",
+        [Enum.KeyCode.LeftParenthesis] = "(",
+        [Enum.KeyCode.Semicolon] = ",",
+        [Enum.KeyCode.Quote] = "'",
+        [Enum.KeyCode.BackSlash] = "\\",
+        [Enum.KeyCode.Comma] = ",",
+        [Enum.KeyCode.Period] = ".",
+        [Enum.KeyCode.Slash] = "/",
+        [Enum.KeyCode.Asterisk] = "*",
+        [Enum.KeyCode.Plus] = "+",
+        [Enum.KeyCode.Period] = ".",
+        [Enum.KeyCode.Backquote] = "`",
+        [Enum.UserInputType.MouseButton1] = "MB1",
+        [Enum.UserInputType.MouseButton2] = "MB2",
+        [Enum.UserInputType.MouseButton3] = "MB3",
+        [Enum.KeyCode.Escape] = "ESC",
+        [Enum.KeyCode.Space] = "SPC",
+    }
+        
+    library.__index = library
 
-    KeyWindow.Visible = S.Keybinds
-    KeyAccent.BackgroundColor3 = S.Accent
+    for _, path in next, library.folders do 
+        makefolder(library.directory .. path)
+    end 
 
-    for _, key in ipairs(FeatureOrder) do
-        local objects = KeyRows[key]
-        local bind = Binds[key]
+    if setreadonly then 
+        if not isfile(library.directory .. "/fonts/main.ttf") then 
+            writefile(library.directory .. "/fonts/main.ttf", game:HttpGet("https://github.com/f1nobe7650/other/raw/main/uis/font.ttf"))
+        end 
+        
+        local tahoma = {
+            name = "SmallestPixel7",
+            faces = {
+                {
+                    name = "Regular",
+                    weight = 400,
+                    style = "normal",
+                    assetId = getcustomasset(library.directory .. "/fonts/main.ttf")
+                }
+            }
+        }
+        
+        if not isfile(library.directory .. "/fonts/main_encoded.ttf") then 
+            writefile(library.directory .. "/fonts/main_encoded.ttf", http_service:JSONEncode(tahoma))
+        end 
+        
+        library.font = Font.new(getcustomasset(library.directory .. "/fonts/main_encoded.ttf"), Enum.FontWeight.Regular)
+    else 
+        library.font = Font.new("rbxasset://fonts/families/Zekton.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+    end 
 
-        local visible = key ~= "Menu"
-            and key ~= "Keybinds"
-            and S[key]
-            and (bind.Key ~= nil or bind.Mode == "always")
+    local config_holder 
+-- 
 
-        if visible then
-            local justShown = not objects.Row.Visible
+-- library functions 
+    -- misc functions
+        function library:make_resizable(frame) 
+            local Frame = Instance.new("TextButton")
+            Frame.Position = dim2(1, -10, 1, -10)
+            Frame.BorderColor3 = rgb(0, 0, 0)
+            Frame.Size = dim2(0, 10, 0, 10)
+            Frame.BorderSizePixel = 0
+            Frame.BackgroundColor3 = rgb(255, 255, 255)
+            Frame.Parent = frame
+            Frame.BackgroundTransparency = 1 
+            Frame.Text = ""
 
-            objects.Row.Visible = true
+            local resizing = false 
+            local start_size 
+            local start 
+            local og_size = frame.Size  
 
-            objects.Value.Text =
-                bind.Mode == "always"
-                and "always"
-                or "[" .. KeyName(bind.Key) .. "] " .. bind.Mode
-
-            if justShown then
-                objects.Label.TextTransparency = 1
-                objects.Value.TextTransparency = 1
-            end
-
-            Tween(objects.Row, {
-                Position = U(7, 27 + count * 19)
-            })
-
-            Tween(objects.Label, {
-                TextTransparency = 0
-            })
-
-            Tween(objects.Value, {
-                TextTransparency = 0
-            })
-
-            count += 1
-        else
-            objects.Row.Visible = false
-        end
-    end
-
-    Tween(KeyWindow, {
-        Size = U(195, 30 + count * 19)
-    })
-end
-
---==================================================
--- TARGET HUD + ARMOR VIEWER
---==================================================
-
-local TargetHUD = Panel(
-    Root,
-    U(210, 60),
-    UDim2.new(0.5, 0, 1, -80)
-)
-
-TargetHUD.AnchorPoint = Vector2.new(0.5, 0.5)
-
-local TargetScale = New("UIScale", {
-    Scale = 1
-}, TargetHUD)
-
-local TargetName = Text(
-    TargetHUD,
-    Player.DisplayName,
-    UDim2.new(1, -80, 0, 22),
-    U(7, 0),
-    C.Text,
-    12
-)
-
-local TargetHealth = Text(
-    TargetHUD,
-    "100 hp",
-    U(67, 22),
-    UDim2.new(1, -74, 0, 0),
-    C.Text,
-    11
-)
-
-TargetHealth.TextXAlignment = Enum.TextXAlignment.Right
-
-local HealthBG = Frame(
-    TargetHUD,
-    UDim2.new(1, -14, 0, 4),
-    U(7, 23),
-    C.Element
-)
-
-local DamageBar = Frame(
-    HealthBG,
-    UDim2.fromScale(1, 1),
-    U(0, 0),
-    RGB(200, 200, 200)
-)
-
-local HealthFill = Frame(
-    HealthBG,
-    UDim2.fromScale(1, 1),
-    U(0, 0),
-    RGB(255, 255, 255)
-)
-
-local HealthGradient = New("UIGradient", {
-    Color = ColorSequence.new(
-        S.HPEnd,
-        S.HPColor
-    )
-}, HealthFill)
-
-local ArmorBG = Frame(
-    TargetHUD,
-    UDim2.new(1, -14, 0, 3),
-    U(7, 32),
-    C.Element
-)
-
-local ArmorFill = Frame(
-    ArmorBG,
-    UDim2.fromScale(0, 1),
-    U(0, 0),
-    S.ArmorColor
-)
-
-local ArmorText = Center(
-    TargetHUD,
-    "--     --     --     --",
-    UDim2.new(1, -12, 0, 18),
-    U(6, 38),
-    C.Muted,
-    11
-)
-
-Drag(TargetHUD, TargetHUD)
-
-local ArmorAttributes = {
-    "HelmetArmor",
-    "ChestArmor",
-    "LegArmor",
-    "BootsArmor"
-}
-
-local LastHealth = -1
-local LastArmor = -1
-local DamageRevision = 0
-
-local function UpdateHUD()
-    TargetHUD.Visible = S.Target
-
-    TargetScale.Scale = S.HUDScale / 100
-
-    local height = 34
-
-    if S.Armor then
-        height = S.ArmorValues and 60 or 42
-    end
-
-    TargetHUD.Size = U(S.HUDWidth, height)
-
-    ArmorBG.Visible = S.Armor
-    ArmorText.Visible = S.Armor and S.ArmorValues
-
-    ArmorFill.BackgroundColor3 = S.ArmorColor
-
-    HealthGradient.Enabled = S.Gradient
-
-    HealthGradient.Color = ColorSequence.new(
-        S.HPEnd,
-        S.HPColor
-    )
-
-    HealthFill.BackgroundColor3 = S.Gradient
-        and RGB(255, 255, 255)
-        or S.HPColor
-
-    DamageBar.Visible = S.Damage
-
-    local char = Player.Character
-
-    local hum = char
-        and char:FindFirstChildOfClass("Humanoid")
-
-    local hp = hum and hum.Health or 0
-    local maxHP = hum and hum.MaxHealth or 100
-
-    local percent = math.clamp(
-        hp / math.max(maxHP, 1),
-        0,
-        1
-    )
-
-    TargetName.Text = Player.DisplayName
-    TargetHealth.Text = tostring(math.floor(hp)) .. " hp"
-
-    if LastHealth ~= percent then
-        DamageRevision += 1
-
-        local revision = DamageRevision
-
-        Tween(HealthFill, {
-            Size = UDim2.fromScale(percent, 1)
-        }, 0.16)
-
-        if percent < LastHealth and S.Damage then
-            task.delay(0.35, function()
-                if Alive and revision == DamageRevision then
-                    Tween(DamageBar, {
-                        Size = UDim2.fromScale(percent, 1)
-                    }, 0.3)
+            Frame.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    resizing = true
+                    start = input.Position
+                    start_size = frame.Size
                 end
             end)
-        else
-            DamageBar.Size = UDim2.fromScale(percent, 1)
+
+            Frame.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    resizing = false
+                end
+            end)
+
+            library:connection(uis.InputChanged, function(input, game_event) 
+                if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
+                    local viewport_x = camera.ViewportSize.X
+                    local viewport_y = camera.ViewportSize.Y
+
+                    local current_size = dim2(
+                        start_size.X.Scale,
+                        math.clamp(
+                            start_size.X.Offset + (input.Position.X - start.X),
+                            og_size.X.Offset,
+                            viewport_x
+                        ),
+                        start_size.Y.Scale,
+                        math.clamp(
+                            start_size.Y.Offset + (input.Position.Y - start.Y),
+                            og_size.Y.Offset,
+                            viewport_y
+                        )
+                    )
+                    frame.Size = current_size
+                end
+            end)
         end
 
-        LastHealth = percent
-    end
+        function library:new_drawing(class, properties)
+            local ins = Drawing.new(class)
 
-    local total = 0
-    local values = {}
+            for _, v in next, properties do 
+                ins[_] = v
+            end 
 
-    for _, name in ipairs(ArmorAttributes) do
-        local amount = char and char:GetAttribute(name)
+            table.insert(milkyboy.drawings, ins)
 
-        if amount == nil then
-            amount = Player:GetAttribute(name)
+            return ins 
+        end 
+
+        function library:new_item(class, properties) 
+            local ins = Instance.new(class)
+
+            for _, v in next, properties do 
+                ins[_] = v
+            end 
+
+            table.insert(milkyboy.instances, ins)
+
+            return ins 
+        end 
+
+        function library:convert_enum(enum)
+            local enum_parts = {}
+        
+            for part in string.gmatch(enum, "[%w_]+") do
+                table.insert(enum_parts, part)
+            end
+        
+            local enum_table = Enum
+            for i = 2, #enum_parts do
+                local enum_item = enum_table[enum_parts[i]]
+        
+                enum_table = enum_item
+            end
+        
+            return enum_table
         end
 
-        if typeof(amount) == "number" then
-            amount = math.clamp(amount, 0, 100)
+        function library:config_list_update() 
+            if not config_holder then return end 
+        
+            local list = {}
+        
+            for idx, file in next, listfiles(library.directory .. "/configs") do
+                local name = file:gsub(library.directory .. "/configs\\", ""):gsub(".cfg", "")
+                list[#list + 1] = name
+            end
+            
+            config_holder.refresh_options(list)
+        end 
 
-            total += amount
-
-            table.insert(
-                values,
-                tostring(math.floor(amount)) .. "%"
-            )
-        else
-            table.insert(values, "--")
+        function library:get_config()
+            local Config = {}
+        
+            for _, v in flags do
+                if type(v) == "table" and v.key then
+                    Config[_] = {active = v.active, mode = v.mode, key = tostring(v.key)}
+                elseif type(v) == "table" and v["Transparency"] and v["Color"] then
+                    Config[_] = {Transparency = v["Transparency"], Color = v["Color"]:ToHex()}
+                else
+                    Config[_] = v
+                end
+            end 
+            
+            return http_service:JSONEncode(Config)
         end
-    end
 
-    ArmorText.Text = table.concat(values, "    ")
+        function library:load_config(config_json) 
+            local config = http_service:JSONDecode(config_json)
+        
+            for _, v in next, config do 
+                local function_set = library.config_flags[_]
+        
+                if function_set then 
+                    if type(v) == "table" and v["Transparency"] and v["Color"] then
+                        function_set(hex(v["Color"]), v["Transparency"])
+                    elseif type(v) == "table" and v["active"] then 
+                        function_set(v)
+                    else 
+                        function_set(v)
+                    end
+                end 
+            end 
+        end 
+        
+        function library:round(number, float) 
+            local multiplier = 1 / (float or 1)
+            return math.floor(number * multiplier + 0.5) / multiplier
+        end 
 
-    if LastArmor ~= total then
-        LastArmor = total
+        function library:apply_theme(instance, theme, property) 
+            table.insert(themes.utility[theme][property], instance)
+        end
 
-        Tween(ArmorFill, {
-            Size = UDim2.fromScale(total / 400, 1)
+        function library:update_theme(theme, color)
+            for _, property in next, themes.utility[theme] do 
+
+                for m, object in next, property do 
+                    if object[_] == themes.preset[theme] or object.ClassName == "UIGradient" then 
+                        object[_] = color 
+                    end 
+                end 
+            end 
+
+            themes.preset[theme] = color 
+        end 
+
+        function library:connection(signal, callback)
+            local connection = signal:Connect(callback)
+            
+            table.insert(library.connections, connection)
+
+            return connection 
+        end
+
+        function library:apply_stroke(parent) 
+            local stroke = library:create("UIStroke", {
+                Parent = parent,
+                Color = themes.preset.text_outline, 
+                LineJoinMode = Enum.LineJoinMode.Miter
+            }) 
+            
+            library:apply_theme(stroke, "text_outline", "Color")
+        end
+
+        function library:create(instance, options)
+            local ins = Instance.new(instance) 
+            
+            for prop, value in next, options do 
+                ins[prop] = value
+            end
+            
+            if instance == "TextLabel" or instance == "TextButton" or instance == "TextBox" then 	
+                library:apply_theme(ins, "text", "TextColor3")
+                library:apply_stroke(ins)
+            elseif instance == "ScreenGui" then 
+                table.insert(library.guis, ins)
+            end 
+            
+            return ins 
+        end
+    -- 
+
+    -- elements 
+        function library:panel(options) 
+            local cfg = {
+                name = options.text or options.name or "Window", 
+                size = options.size or dim2(0, 530, 0, 590),
+                position = options.position or dim2(0, 500, 0, 500),
+                anchor_point = options.anchor_point or vec2(0, 0)
+            }
+
+            local sgui = library:create("ScreenGui", {
+                Enabled = true,
+                Parent = coregui,
+                Name = "" 
+            })
+
+            local main_holder = library:create("Frame", {
+                Parent = sgui,
+                Name = "",
+                AnchorPoint = vec2(cfg.anchor_point.X, cfg.anchor_point.Y),
+                Position = cfg.position,
+                Active = true, 
+                Draggable = true,
+                BorderColor3 = rgb(0, 0, 0),
+                Size = cfg.size,
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38)
+            })
+            
+            library:apply_theme(main_holder, "outline", "BackgroundColor3") 
+            
+            local window_inline = library:create("Frame", {
+                Parent = main_holder,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })
+            
+            library:apply_theme(window_inline, "accent", "BackgroundColor3") 
+            
+            local window_holder = library:create("Frame", {
+                Parent = window_inline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(32, 32, 38),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            library:apply_theme(window_holder, "outline", "BackgroundColor3") 
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = window_holder,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(41, 41, 55)),
+                rgbkey(1, rgb(35, 35, 47))
+            }
+            })
+            
+            library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            local text = library:create("TextLabel", {
+                Parent = window_holder,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = cfg.name,
+                BackgroundTransparency = 1,
+                Position = dim2(0, 2, 0, 4),
+                BorderSizePixel = 0,
+                AutomaticSize = Enum.AutomaticSize.XY,
+                TextSize = 12,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIStroke = library:create("UIStroke", {
+                Parent = text,
+                Name = "",
+                LineJoinMode = Enum.LineJoinMode.Miter
+            })
+            
+            local UIPadding = library:create("UIPadding", {
+                Parent = window_holder,
+                Name = "",
+                PaddingBottom = dim(0, 4),
+                PaddingRight = dim(0, 4),
+                PaddingLeft = dim(0, 4)
+            })
+            
+            local outline = library:create("Frame", {
+                Parent = window_holder,
+                Name = "",
+                Position = dim2(0, 0, 0, 18),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 1, -18),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })
+            
+            library:apply_theme(outline, "inline", "BackgroundColor3") 
+            
+            local inline = library:create("Frame", {
+                Parent = outline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38)
+            })
+            
+            library:apply_theme(inline, "outline", "BackgroundColor3") 
+            
+            local holder = library:create("Frame", {
+                Parent = inline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = holder,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+            })
+            
+            library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            local UIPadding = library:create("UIPadding", {
+                Parent = holder,
+                Name = "",
+                PaddingTop = dim(0, 5),
+                PaddingBottom = dim(0, 5),
+                PaddingRight = dim(0, 5),
+                PaddingLeft = dim(0, 5)
+            })
+            
+            local glow = library:create("ImageLabel", {
+                Parent = main_holder,
+                Name = "",
+                ImageColor3 = themes.preset.accent,
+                ScaleType = Enum.ScaleType.Slice,
+                BorderColor3 = rgb(0, 0, 0),
+                BackgroundColor3 = rgb(255, 255, 255),
+                Visible = true,
+                Image = "http://www.roblox.com/asset/?id=18245826428",
+                BackgroundTransparency = 1,
+                ImageTransparency = 0.8, 
+                Position = dim2(0, -20, 0, -20),
+                Size = dim2(1, 40, 1, 40),
+                ZIndex = 2,
+                BorderSizePixel = 0,
+                SliceCenter = rect(vec2(21, 21), vec2(79, 79))
+            })library:apply_theme(glow, "glow", "ImageColor3") 
+            
+            return holder, sgui      
+        end 
+
+        local sgui = library:create("ScreenGui", {
+            Enabled = true,
+            Parent = game.CoreGui,
+            Name = "",
+            DisplayOrder = 2, 
         })
-    end
-end
 
-local HUDTime = 0
-
-Connect(RunService.Heartbeat, function(dt)
-    HUDTime += dt
-
-    if HUDTime >= 0.1 then
-        HUDTime = 0
-
-        UpdateHUD()
-    end
-end)
-
---==================================================
--- ESP PREVIEW WINDOW
---==================================================
-
-local Preview = Panel(
-    Root,
-    U(185, 354),
-    UDim2.new(0.5, 165, 0.5, -177)
-)
-
-local PreviewHeader = Frame(
-    Preview,
-    U(185, 23),
-    U(0, 0),
-    C.Background
-)
-
-Text(
-    PreviewHeader,
-    "esp preview",
-    U(150, 23),
-    U(8, 0)
-)
-
-local PreviewClose = Button(
-    PreviewHeader,
-    "x",
-    U(22, 22),
-    U(162, 0)
-)
-
-PreviewClose.MouseButton1Click:Connect(function()
-    Binds.Preview.Mode = "toggle"
-
-    SetFeature("Preview", false)
-end)
-
-Drag(Preview, PreviewHeader)
-
-Line(Preview, 23)
-
-local PreviewName = Center(
-    Preview,
-    "username",
-    U(175, 18),
-    U(5, 29),
-    S.NameColor,
-    11
-)
-
-local View = New("ViewportFrame", {
-    Size = U(161, 190),
-    Position = U(12, 49),
-
-    BackgroundTransparency = 1,
-    BorderSizePixel = 0,
-
-    Ambient = RGB(180, 180, 180),
-    LightColor = RGB(255, 255, 255),
-
-    LightDirection = Vector3.new(-1, -1, -1)
-}, Preview)
-
-local Camera = New("Camera", {
-    FieldOfView = 35
-}, View)
-
-View.CurrentCamera = Camera
-
-local World = New("WorldModel", {}, View)
-
-local ModelStatus = Center(
-    Preview,
-    "loading...",
-    U(171, 20),
-    U(7, 133),
-    C.Muted,
-    11
-)
-
---==================================================
--- PREVIEW BOX
---==================================================
-
-local BoxRoot = Clear(
-    Preview,
-    U(105, 184),
-    U(40, 51)
-)
-
-local FullBox = Stroke(BoxRoot, S.BoxColor)
-
-local Corners = {}
-
-for i = 1, 8 do
-    Corners[i] = Frame(
-        BoxRoot,
-        U(1, 1),
-        U(0, 0),
-        S.BoxColor
-    )
-end
-
-local function UpdateBox()
-    local width = 105
-    local height = 184
-
-    local t = S.Thickness
-
-    local xLength = 23
-    local yLength = 28
-
-    BoxRoot.Visible = S.Box
-
-    FullBox.Enabled = S.BoxType == "full"
-    FullBox.Color = S.BoxColor
-    FullBox.Thickness = t
-
-    local positions = {
-        {0, 0, xLength, t},
-        {0, 0, t, yLength},
-
-        {width - xLength, 0, xLength, t},
-        {width - t, 0, t, yLength},
-
-        {0, height - t, xLength, t},
-        {0, height - yLength, t, yLength},
-
-        {width - xLength, height - t, xLength, t},
-        {width - t, height - yLength, t, yLength}
-    }
-
-    for i, data in ipairs(positions) do
-        local part = Corners[i]
-
-        part.Visible = S.BoxType == "corner"
-
-        part.Position = U(data[1], data[2])
-        part.Size = U(data[3], data[4])
-
-        part.BackgroundColor3 = S.BoxColor
-    end
-end
-
---==================================================
--- PREVIEW HEALTHBAR
---==================================================
-
-local PreviewHealthBG = Frame(
-    Preview,
-    U(3, 184),
-    U(33, 51),
-    RGB(25, 25, 25)
-)
-
-local PreviewHealth = Frame(
-    PreviewHealthBG,
-    UDim2.fromScale(1, 0.85),
-    UDim2.fromScale(0, 1),
-    RGB(255, 255, 255)
-)
-
-PreviewHealth.AnchorPoint = Vector2.new(0, 1)
-
-local PreviewGradient = New("UIGradient", {
-    Rotation = 90,
-
-    Color = ColorSequence.new(
-        S.HPColor,
-        S.HPEnd
-    )
-}, PreviewHealth)
-
-local function UpdatePreviewHealth()
-    PreviewHealthBG.Visible = S.HealthBar
-
-    PreviewGradient.Enabled = S.Gradient
-
-    PreviewGradient.Color = ColorSequence.new(
-        S.HPColor,
-        S.HPEnd
-    )
-
-    PreviewHealth.BackgroundColor3 = S.Gradient
-        and RGB(255, 255, 255)
-        or S.HPColor
-
-    PreviewHealth.Size = UDim2.fromScale(
-        1,
-        S.PreviewHP / 100
-    )
-end
-
---==================================================
--- PREVIEW SKELETON
---==================================================
-
-local SkeletonRoot = Clear(
-    Preview,
-    U(185, 240),
-    U(0, 0)
-)
-
-local Bones = {
-    {"Head", "UpperTorso"},
-    {"UpperTorso", "LowerTorso"},
-
-    {"UpperTorso", "LeftUpperArm"},
-    {"LeftUpperArm", "LeftLowerArm"},
-    {"LeftLowerArm", "LeftHand"},
-
-    {"UpperTorso", "RightUpperArm"},
-    {"RightUpperArm", "RightLowerArm"},
-    {"RightLowerArm", "RightHand"},
-
-    {"LowerTorso", "LeftUpperLeg"},
-    {"LeftUpperLeg", "LeftLowerLeg"},
-    {"LeftLowerLeg", "LeftFoot"},
-
-    {"LowerTorso", "RightUpperLeg"},
-    {"RightUpperLeg", "RightLowerLeg"},
-    {"RightLowerLeg", "RightFoot"}
-}
-
-local BoneLines = {}
-
-for i = 1, #Bones do
-    local bone = Frame(
-        SkeletonRoot,
-        U(1, 1),
-        U(0, 0),
-        S.SkeletonColor
-    )
-
-    bone.AnchorPoint = Vector2.new(0.5, 0.5)
-    bone.Visible = false
-
-    BoneLines[i] = bone
-end
-
-local function Project(point)
-    local localPoint = Camera.CFrame:PointToObjectSpace(point)
-
-    if localPoint.Z >= -0.01 then
-        return nil
-    end
-
-    local focal = 190 / (
-        2 * math.tan(math.rad(Camera.FieldOfView / 2))
-    )
-
-    local x = 92.5 + localPoint.X * focal / -localPoint.Z
-    local y = 144 - localPoint.Y * focal / -localPoint.Z
-
-    return Vector2.new(x, y)
-end
-
-local function DrawBone(line, a, b)
-    local diff = b - a
-    local center = (a + b) / 2
-
-    line.Visible = true
-
-    line.Position = U(center.X, center.Y)
-
-    line.Size = U(
-        diff.Magnitude,
-        math.max(1, S.Thickness)
-    )
-
-    line.Rotation = math.deg(
-        math.atan2(diff.Y, diff.X)
-    )
-
-    line.BackgroundColor3 = S.SkeletonColor
-end
-
---==================================================
--- PREVIEW MODEL SYSTEM
---==================================================
-
-local CurrentModel = nil
-local ModelOffset = CFrame.identity
-
-local Parts = {}
-local NamedParts = {}
-
-local RigRevision = 0
-
-local function ClearModel()
-    if CurrentModel then
-        CurrentModel:Destroy()
-        CurrentModel = nil
-    end
-
-    table.clear(Parts)
-    table.clear(NamedParts)
-
-    for _, line in ipairs(BoneLines) do
-        line.Visible = false
-    end
-end
-
-local function FindAsset(name, id)
-    local folder = Storage:FindFirstChild("AstraRigs")
-
-    if folder then
-        return folder:FindFirstChild(name)
-            or folder:FindFirstChild(id)
-    end
-
-    return Storage:FindFirstChild(name)
-        or Storage:FindFirstChild(id)
-end
-
-local function BuildSahur()
-    local source = FindAsset("Sahur", SAHUR_ID)
-
-    if not source then
-        return nil, "Sahur not imported"
-    end
-
-    local handle
-
-    if source:IsA("BasePart") then
-        handle = source
-    else
-        handle = source:FindFirstChild("Handle", true)
-            or source:FindFirstChildWhichIsA("MeshPart", true)
-            or source:FindFirstChildWhichIsA("BasePart", true)
-    end
-
-    if not handle or not handle:IsA("BasePart") then
-        return nil, "Sahur handle missing"
-    end
-
-    local model = Instance.new("Model")
-    model.Name = "Sahur"
-
-    local clone = handle:Clone()
-
-    clone.Name = "Handle"
-    clone.Transparency = 0
-    clone.Anchored = true
-    clone.CanCollide = false
-
-    clone.Parent = model
-
-    model.PrimaryPart = clone
-
-    return model
-end
-
-local function BuildAnime()
-    local source = FindAsset("Anime", ANIME_ID)
-
-    if not source then
-        return nil, "Anime not imported"
-    end
-
-    local model
-
-    if source:IsA("Model") then
-        model = source:Clone()
-    else
-        model = Instance.new("Model")
-
-        source:Clone().Parent = model
-    end
-
-    model.Name = "Anime"
-
-    if not model:FindFirstChildWhichIsA("BasePart", true) then
-        model:Destroy()
-
-        return nil, "Anime has no parts"
-    end
-
-    return model
-end
-
-local function BuildR15()
-    local saved = FindAsset("R15", "R15")
-
-    if saved and saved:IsA("Model") then
-        return saved:Clone()
-    end
-
-    local description = Instance.new("HumanoidDescription")
-
-    local success, model = pcall(function()
-        return Players:CreateHumanoidModelFromDescriptionAsync(
-            description,
-            Enum.HumanoidRigType.R15
-        )
-    end)
-
-    description:Destroy()
-
-    if success and model then
-        return model
-    end
-
-    -- Fallback R15-style mannequin
-
-    local dummy = Instance.new("Model")
-
-    dummy.Name = "R15"
-
-    local function Body(name, position, size)
-        local part = Instance.new("Part")
-
-        part.Name = name
-        part.Size = size
-        part.Position = position
-
-        part.Color = RGB(155, 155, 155)
-        part.Material = Enum.Material.SmoothPlastic
-
-        part.Anchored = true
-        part.CanCollide = false
-
-        part.Parent = dummy
-    end
-
-    Body(
-        "Head",
-        Vector3.new(0, 2.55, 0),
-        Vector3.new(1, 1, 1)
-    )
-
-    Body(
-        "UpperTorso",
-        Vector3.new(0, 1.55, 0),
-        Vector3.new(1.7, 1, 0.85)
-    )
-
-    Body(
-        "LowerTorso",
-        Vector3.new(0, 0.65, 0),
-        Vector3.new(1.5, 0.8, 0.8)
-    )
-
-    for _, side in ipairs({"Left", "Right"}) do
-        local direction = side == "Left" and -1 or 1
-
-        local armX = direction * 1.18
-        local legX = direction * 0.41
-
-        Body(
-            side .. "UpperArm",
-            Vector3.new(armX, 1.57, 0),
-            Vector3.new(0.58, 0.95, 0.65)
-        )
-
-        Body(
-            side .. "LowerArm",
-            Vector3.new(armX, 0.68, 0),
-            Vector3.new(0.55, 0.78, 0.6)
-        )
-
-        Body(
-            side .. "Hand",
-            Vector3.new(armX, 0.05, 0),
-            Vector3.new(0.55, 0.46, 0.6)
-        )
-
-        Body(
-            side .. "UpperLeg",
-            Vector3.new(legX, -0.34, 0),
-            Vector3.new(0.75, 1.13, 0.75)
-        )
-
-        Body(
-            side .. "LowerLeg",
-            Vector3.new(legX, -1.4, 0),
-            Vector3.new(0.7, 0.95, 0.7)
-        )
-
-        Body(
-            side .. "Foot",
-            Vector3.new(legX, -2.12, -0.12),
-            Vector3.new(0.72, 0.45, 1)
-        )
-    end
-
-    return dummy
-end
-
-local function RotateModel()
-    if not CurrentModel then
-        return
-    end
-
-    local rotation = CFrame.Angles(
-        0,
-        math.rad(180 + S.Rotation),
-        0
-    )
-
-    CurrentModel:PivotTo(rotation * ModelOffset)
-end
-
-local function PrepareModel(model)
-    for _, obj in ipairs(model:GetDescendants()) do
-        if obj:IsA("LuaSourceContainer") then
-            obj:Destroy()
-
-        elseif obj:IsA("BasePart") then
-            obj.Anchored = true
-            obj.CanCollide = false
-            obj.CanQuery = false
-            obj.CanTouch = false
-
-            obj.CastShadow = false
-
-            NamedParts[obj.Name] = obj
-
-            if obj.Transparency < 1 then
-                table.insert(Parts, {
-                    Part = obj,
-                    Color = obj.Color,
-                    Material = obj.Material
+        function library:window(properties)
+            local window = {}
+            -- local button_holder  
+            
+            --[[local function create_dock_button(options) 
+                local cfg = {
+                    image = options.image or "rbxassetid://79856374238119",
+                    open = options.open or true 
+                    callback = options.callback or function() end
+                }
+        
+                local button = library:create("TextButton", {
+                    Parent = button_holder,
+                    Name = "",
+                    FontFace = Font.new("rbxasset://fonts/families/SourceSansPro.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal),
+                    TextColor3 = rgb(0, 0, 0),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "",
+                    Size = dim2(0, 25, 0, 25),
+                    BorderSizePixel = 0,
+                    TextSize = 14,
+                    BackgroundColor3 = rgb(60, 55, 75)
                 })
+                
+                local button_inline = library:create("Frame", {
+                    Parent = button,
+                    Name = "",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(button_inline, "outline", "BackgroundColor3") 
+                
+                local button_inline = library:create("Frame", {
+                    Parent = button_inline,
+                    Name = "",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })library:apply_theme(button_inline, "inline", "BackgroundColor3")
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = button_inline,
+                    Name = "",
+                    Rotation = 90,
+                    Color = rgbseq{
+                    rgbkey(0, rgb(35, 35, 47)),
+                    rgbkey(1, rgb(41, 41, 55))
+                }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local ImageLabel = library:create("ImageLabel", {
+                    Parent = button_inline,
+                    Name = "",
+                    ImageColor3 = themes.preset.accent,
+                    Image = "rbxassetid://79856374238119",
+                    BackgroundTransparency = 1,
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, 0),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })library:apply_theme(ImageLabel, "accent", "ImageColor3") 
+                
+                local UIPadding = library:create("UIPadding", {
+                    Parent = button_inline,
+                    Name = "",
+                    PaddingTop = dim(0, 4),
+                    PaddingBottom = dim(0, 4),
+                    PaddingRight = dim(0, 4),
+                    PaddingLeft = dim(0, 4)
+                })
+        
+                button.MouseButton1Click:Connect(function()
+                    cfg.open = not cfg.open 
+        
+                    cfg.callback(cfg.open) 
+                end)
+            end ]]
+
+            -- main window
+                local holder, path = library:panel({
+                    name = properties and properties.name or "milkyboy.tech", 
+                    size = dim2(0, 500, 0, 500),
+                    position = dim2(0, (camera.ViewportSize.X / 2) - 250, 0, (camera.ViewportSize.Y / 2) - 250),
+                }) 
+
+                library.frame = path
+
+                -- create_dock_button({
+                --     image = "rbxassetid://100959383267514",
+                --     callback = function(open)
+                --         path.Enabled = open 
+                --     end 
+                -- })
+
+                window["tab_holder"] = library:create("Frame", {
+                    Parent = holder,
+                    Name = " ",
+                    BackgroundTransparency = 1,
+                    Size = dim2(1, 0, 0, 22),
+                    BorderColor3 = rgb(0, 0, 0),
+                    ZIndex = 5,
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+
+                library:create("UIListLayout", {
+                    Parent = window["tab_holder"],
+                    FillDirection = Enum.FillDirection.Horizontal,
+                    HorizontalFlex = Enum.UIFlexAlignment.Fill,
+                    Padding = dim(0, 2),
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })
+
+                local section_holder = library:create("Frame", {
+                    Parent = holder,
+                    Name = " ",
+                    BackgroundTransparency = 1,
+                    Position = dim2(0, -1, 0, 19),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, -22),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                window["section_holder"] = section_holder
+
+                local outline = library:create("Frame", {
+                    Parent = section_holder,
+                    Name = "\0",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, 2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })
+                
+                library:apply_theme(outline, "outline", "BackgroundColor3") 
+
+                local inline = library:create("Frame", {
+                    Parent = outline,
+                    Name = "\0",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })
+                
+                library:apply_theme(inline, "inline", "BackgroundColor3") 
+
+                local background = library:create("Frame", {
+                    Parent = inline,
+                    Name = "\0",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+
+                library.section_holder = background
+
+                library:create("UIPadding", {
+                    Parent = background,
+                    PaddingTop = dim(0, 4),
+                    PaddingBottom = dim(0, 4),
+                    PaddingRight = dim(0, 4),
+                    PaddingLeft = dim(0, 4)
+                })
+
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Rotation = 90,
+                    Color = rgbseq{
+                        rgbkey(0, rgb(41, 41, 55)),
+                        rgbkey(1, rgb(35, 35, 47))
+                    }
+                })
+                
+                library:apply_theme(UIGradient, "contrast", "Color") 
+
+                library:make_resizable(path:FindFirstChildOfClass("Frame")) 
+            -- 
+
+            -- keybind list       
+                local outline = library:create("Frame", {
+                    Parent = sgui,
+                    Name = "",
+                    Visible = false, 
+                    Position = UDim2.new(0.04290718212723732, 0, 0.4762658178806305, 0),
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    Size = UDim2.new(0, 182, 0, 25),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = themes.preset.outline
+                })
+                library:apply_theme(outline, "outline", "BackgroundColor3") 
+                library.keybind_list_frame = outline 
+
+                local inline = library:create("Frame", {
+                    Parent = outline,
+                    Name = "",
+                    Position = UDim2.new(0, 1, 0, 1),
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    Size = UDim2.new(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = themes.preset.inline
+                })
+                library:apply_theme(inline, "inline", "BackgroundColor3")
+
+                local background = library:create("Frame", {
+                    Parent = inline,
+                    Name = "",
+                    Position = UDim2.new(0, 1, 0, 1),
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    Size = UDim2.new(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Name = "",
+                    Rotation = 90,
+                    Color = ColorSequence.new{
+                        ColorSequenceKeypoint.new(0, themes.preset.high_contrast),
+                        ColorSequenceKeypoint.new(1, themes.preset.low_contrast)
+                    }
+                })
+                library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local bg = library:create("Frame", {
+                    Parent = background,
+                    Name = "a",
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    Size = UDim2.new(1, 0, 0, 2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = themes.preset.accent
+                }); library:apply_theme(bg, "accent", "BackgroundColor3")
+                
+                
+                library:create("UIGradient", {
+                    Parent = bg,
+                    Name = "",
+                    Enabled = true, 
+                    Rotation = 90,
+                    Color = ColorSequence.new{
+                        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+                        ColorSequenceKeypoint.new(1, Color3.fromRGB(167, 167, 167))
+                    }
+                })
+                
+                local text = library:create("TextLabel", {
+                    Parent = background,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = themes.preset.text,
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    Text = "Keybinds",
+                    BackgroundTransparency = 1,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    Size = UDim2.new(1, 0, 1, 0),
+                    BorderSizePixel = 0,
+                    TextSize = 12,
+                    BackgroundColor3 = themes.preset.text
+                }, "text")
+                
+                local UIStroke = library:create("UIStroke", {
+                    Parent = text,
+                    Name = "",
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+                
+                local text_holder = library:create("Frame", {
+                    Parent = background,
+                    Name = "",
+                    Size = UDim2.new(0, 182, 0, 22),
+                    Position = UDim2.new(0, -2, 1, 1),
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    BackgroundColor3 = themes.preset.outline
+                })
+                library:apply_theme(text_holder, "outline", "BackgroundColor3")
+
+                local inline = library:create("Frame", {
+                    Parent = text_holder,
+                    Name = "",
+                    Size = UDim2.new(1, -2, 1, -2),
+                    Position = UDim2.new(0, 1, 0, 1),
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    BorderSizePixel = 0,
+                    --AutomaticSize = Enum.AutomaticSize.Y,
+                    BackgroundColor3 = themes.preset.inline
+                })
+                library:apply_theme(inline, "inline", "BackgroundColor3")
+                
+                local background = library:create("Frame", {
+                    Parent = inline,
+                    Name = "",
+                    Size = UDim2.new(1, -2, 1, -2),
+                    Position = UDim2.new(0, 1, 0, 1),
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    BorderSizePixel = 0,
+                    --AutomaticSize = Enum.AutomaticSize.Y,
+                    BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                })
+                library.keybind_list = background
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Name = "",
+                    Rotation = 90,
+                    Color = ColorSequence.new{
+                        ColorSequenceKeypoint.new(0, themes.preset.high_contrast),
+                        ColorSequenceKeypoint.new(1, themes.preset.low_contrast)
+                    }
+                })
+                library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                library:create("UIListLayout", {
+                    Parent = background,
+                    Name = "",
+                    Padding = UDim.new(0, -1),
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })
+                
+                library:create("UIPadding", {
+                    Parent = background,
+                    Name = "",
+                    PaddingBottom = UDim.new(0, 4),
+                    PaddingLeft = UDim.new(0, 5)
+                })
+                
+            
+            -- 
+
+            -- -- dock innit
+            --     local dock_outline = library:create("Frame", {
+            --         Parent = sgui,
+            --         Name = "",
+            --         Visible = true,
+            --         BorderColor3 = rgb(0, 0, 0),
+            --         AnchorPoint = vec2(0.5, 0),
+            --         Position = dim2(0.5, 0, 0, 20),
+            --         Size = dim2(0, 127, 0, 39),
+            --         BorderSizePixel = 0,
+            --         BackgroundColor3 = rgb(32, 32, 38)
+            --     })library:apply_theme(dock_outline, "outline", "BackgroundColor3") 
+                
+            --     local dock_inline = library:create("Frame", {
+            --         Parent = dock_outline,
+            --         Name = "",
+            --         Position = dim2(0, 1, 0, 1),
+            --         BorderColor3 = rgb(0, 0, 0),
+            --         Size = dim2(1, -2, 1, -2),
+            --         BorderSizePixel = 0,
+            --         BackgroundColor3 = rgb(60, 55, 75)
+            --     })library:apply_theme(dock_inline, "inline", "BackgroundColor3") 
+                
+            --     local dock_holder = library:create("Frame", {
+            --         Parent = dock_inline,
+            --         Name = "",
+            --         Size = dim2(1, -2, 1, -2),
+            --         Position = dim2(0, 1, 0, 1),
+            --         BorderColor3 = rgb(32, 32, 38),
+            --         BorderSizePixel = 0,
+            --         BackgroundColor3 = rgb(255, 255, 255)
+            --     })library:apply_theme(dock_holder, "outline", "BackgroundColor3") 
+                
+            --     local accent = library:create("Frame", {
+            --         Parent = dock_holder,
+            --         Name = "",
+            --         Size = dim2(1, 0, 0, 2),
+            --         BorderColor3 = rgb(0, 0, 0),
+            --         BorderSizePixel = 0,
+            --         BackgroundColor3 = themes.preset.accent
+            --     })library:apply_theme(accent, "accent", "BackgroundColor3") 
+                
+            --     local UIGradient = library:create("UIGradient", {
+            --         Parent = accent,
+            --         Name = "",
+            --         Rotation = 90,
+            --         Color = rgbseq{
+            --         rgbkey(0, rgb(255, 255, 255)),
+            --         rgbkey(1, rgb(167, 167, 167))
+            --     }
+            --     })
+                
+            --     button_holder = library:create("Frame", {
+            --         Parent = dock_holder,
+            --         Name = "",
+            --         BackgroundTransparency = 1,
+            --         Size = dim2(1, 0, 1, 0),
+            --         BorderColor3 = rgb(0, 0, 0),
+            --         BorderSizePixel = 0,
+            --         BackgroundColor3 = rgb(255, 255, 255)
+            --     })
+                
+            --     local UIListLayout = library:create("UIListLayout", {
+            --         Parent = button_holder,
+            --         Name = "",
+            --         Padding = dim(0, 5),
+            --         FillDirection = Enum.FillDirection.Horizontal,
+            --         SortOrder = Enum.SortOrder.LayoutOrder
+            --     })
+                
+            --     local UIPadding = library:create("UIPadding", {
+            --         Parent = button_holder,
+            --         Name = "",
+            --         PaddingTop = dim(0, 6),
+            --         PaddingBottom = dim(0, 4),
+            --         PaddingRight = dim(0, 4),
+            --         PaddingLeft = dim(0, 4)
+            --     })
+                        
+            --     local UIGradient = library:create("UIGradient", {
+            --         Parent = dock_holder,
+            --         Name = "",
+            --         Rotation = 90,
+            --         Color = rgbseq{
+            --         rgbkey(0, rgb(41, 41, 55)),
+            --         rgbkey(1, rgb(35, 35, 47))
+            --     }
+            --     })library:apply_theme(UIGradient, "contrast", "Color") 
+            -- -- 
+
+            -- -- cfg holder
+                
+            --     window["configs"], config_path = library:panel({
+            --         name = "Configurations", 
+            --         anchor_point = vec2(-1, 0),
+            --         size = dim2(0, 322, 0, 391),
+            --         position = dim2(0, holder.AbsolutePosition.X + holder.AbsoluteSize.X + 10, 0, holder.AbsolutePosition.Y - 22)
+            --     }) 
+
+            --     create_dock_button({
+            --         image = "rbxassetid://79856374238119",
+            --         callback = function(open)
+            --             config_path.Enabled = open 
+            --         end 
+            --     })
+
+            --     local UIGradient = library:create("UIGradient", {
+            --         Parent = holder,
+            --         Name = "",
+            --         Rotation = 90,
+            --         Color = rgbseq{
+            --             rgbkey(0, rgb(41, 41, 55)),
+            --             rgbkey(1, rgb(35, 35, 47))
+            --         }
+            --     })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+            --     local UIPadding = library:create("UIPadding", {
+            --         Parent = holder,
+            --         Name = "",
+            --         PaddingTop = dim(0, 5),
+            --         PaddingBottom = dim(0, 5),
+            --         PaddingRight = dim(0, 5),
+            --         PaddingLeft = dim(0, 5)
+            --     })
+                
+            --     local glow = library:create("ImageLabel", {
+            --         Parent = config_outline,
+            --         Name = "",
+            --         ImageColor3 = themes.preset.accent,
+            --         ScaleType = Enum.ScaleType.Slice,
+            --         BorderColor3 = rgb(0, 0, 0),
+            --         BackgroundColor3 = rgb(255, 255, 255),
+            --         Visible = true,
+            --         Image = "http://www.roblox.com/asset/?id=18245826428",
+            --         BackgroundTransparency = 1,
+            --         ImageTransparency = 0.8, 
+            --         Position = dim2(0, -20, 0, -20),
+            --         Size = dim2(1, 40, 1, 40),
+            --         ZIndex = 2,
+            --         BorderSizePixel = 0,
+            --         SliceCenter = rect(vec2(21, 21), vec2(79, 79))
+            --     })library:apply_theme(glow, "glow", "ImageColor3") 
+                
+            -- -- 
+
+            -- -- playerlist 
+            --     window["playerlist"], playerlist_gui = library:panel({
+            --         name = "Playerlist", 
+            --         anchor_point = vec2(-1, 0),
+            --         size = dim2(0, 385, 0, 399),
+            --         position = dim2(0, holder.AbsolutePosition.X - 395, 0, holder.AbsolutePosition.Y - 22)
+            --     })    
+                
+            --     create_dock_button({
+            --         image = "rbxassetid://115194686863276",
+            --         callback = function(open)
+            --             playerlist_gui.Enabled = open 
+            --         end 
+            --     })
+            -- -- 
+            
+            -- -- theming 
+            --     window["themes"], themes_gui = library:panel({
+            --         name = "Style", 
+            --         anchor_point = vec2(-1, 0),
+            --         size = dim2(0, 322, 0, 391),
+            --         position = dim2(0, window["configs"].AbsolutePosition.X + window["configs"].AbsoluteSize.X + 10, 0, window["configs"].AbsolutePosition.Y - 22)
+            --     })   
+
+            --     create_dock_button({
+            --         image = "rbxassetid://115194686863276",
+            --         callback = function(open)
+            --             themes_gui.Enabled = open 
+            --         end 
+            --     })
+            -- -- 
+             
+
+            return setmetatable(window, library)
+        end
+
+        function library:watermark(options) 
+            local cfg = {
+                default = options.text or options.default or os.date('drain.lol | %b %d %Y | %H:%M') -- highly skidded by finobe
+            }
+
+            local watermark_outline = library:create("Frame", {
+                Parent = sgui,
+                Name = "",
+                BorderColor3 = rgb(0, 0, 0),
+                AnchorPoint = vec2(0.001, 0.001),
+                Position = dim2(0, 120, 0, -25),
+                Size = dim2(0, 0, 0, 24),
+                BorderSizePixel = 0,
+                AutomaticSize = Enum.AutomaticSize.X,
+                BackgroundColor3 = rgb(32, 32, 38)
+            })library:apply_theme(watermark_outline, "outline", "BackgroundColor3") 
+            
+            local watermark_inline = library:create("Frame", {
+                Parent = watermark_outline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })library:apply_theme(watermark_inline, "inline", "BackgroundColor3") 
+            
+            local watermark_background = library:create("Frame", {
+                Parent = watermark_inline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = watermark_background,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+            })library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            local text = library:create("TextLabel", {
+                Parent = watermark_background,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "  drain.lol | Beta | Aug 29 2024 | 07:29:00  ",
+                Size = dim2(0, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Position = dim2(0, -1, 0, 1),
+                BorderSizePixel = 0,
+                AutomaticSize = Enum.AutomaticSize.X,
+                TextSize = 12,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            library:create("UIStroke", {
+                Parent = text,
+                Name = "",
+                LineJoinMode = Enum.LineJoinMode.Miter
+            })
+            
+            local accent = library:create("Frame", {
+                Parent = watermark_outline,
+                Name = "",
+                Position = dim2(0, 2, 0, 2),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -4, 0, 2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })library:apply_theme(accent, "accent", "BackgroundColor3") 
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = accent,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                    rgbkey(0, rgb(255, 255, 255)),
+                    rgbkey(1, rgb(167, 167, 167))
+                }
+            })
+            
+            function cfg.change_text(input)
+                text.Text = "  ".. input .."  "
+            end 
+
+            cfg.change_text(cfg.default)
+
+            return cfg 
+        end 
+
+        function library:tab(options)	
+            local cfg = {
+                name = options.name or "tab", 
+                enabled = false, 
+            }
+            
+            -- button instances
+                local tab_holder = library:create("TextButton", {
+                    Parent = self.tab_holder,
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "",
+                    Name = "\0",
+                    BorderSizePixel = 0,
+                    Size = dim2(0, 0, 1, -2),
+                    ZIndex = 5,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(32, 32, 38),
+                    AutoButtonColor = false
+                })library:apply_theme(tab_holder, "outline", "BackgroundColor3") 
+
+                local inline = library:create("Frame", {
+                    Parent = tab_holder,
+                    Size = dim2(1, -2, 1, 0),
+                    Name = "\0",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    ZIndex = 5,
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(inline, "inline", "BackgroundColor3") 
+
+                local background = library:create("Frame", {
+                    Parent = inline,
+                    Size = dim2(1, -2, 1, -1),
+                    Name = "\0",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    ZIndex = 5,
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Rotation = 90,
+                    Color = rgbseq{rgbkey(0, rgb(41, 41, 55)), rgbkey(1, rgb(35, 35, 47))}
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+
+                local text = library:create("TextLabel", {
+                    Parent = background,
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = cfg.name,
+                    Name = "\0",
+                    BackgroundTransparency = 1,
+                    Size = dim2(1, 0, 1, 0),
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.X,
+                    TextSize = 12,
+                    ZIndex = 5,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                }, "text")
+                library:apply_theme(text, "accent", "TextColor3")
+            
+            -- section instances 
+                local section_holder = library:create("Frame", {
+                    Parent = library.section_holder,
+                    BackgroundTransparency = 1,
+                    Name = "\0",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, 0),
+                    BorderSizePixel = 0,
+                    Visible = false,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+            
+                cfg["holder"] = section_holder
+
+                library:create("UIListLayout", {
+                    Parent = section_holder,
+                    FillDirection = Enum.FillDirection.Horizontal,
+                    HorizontalFlex = Enum.UIFlexAlignment.Fill,
+                    Padding = dim(0, 4),
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })
+
+            function cfg.open_tab()
+                if library.current_tab and library.current_tab[1] ~= background then 
+                    local button = library.current_tab[1]
+                    button.Size = dim2(1, -2, 1, -1)
+                    button:FindFirstChildOfClass("UIGradient").Rotation = 90
+                    button:FindFirstChildOfClass("TextLabel").TextColor3 = themes.preset.text
+                        
+                    library.current_tab[2].Visible = false
+                    
+                    library.current_tab = nil
+                end
+                
+                library.current_tab = {
+                    background, section_holder
+                }
+                
+                local button = library.current_tab[1] 
+                button.Size = dim2(1, -2, 1, 0)
+                button:FindFirstChildOfClass("UIGradient").Rotation = -90
+                button:FindFirstChildOfClass("TextLabel").TextColor3 = themes.preset.accent 
+
+                library.current_tab[2].Visible = true 
+
+                if library.current_element_open and library.current_element_open ~= cfg then 
+                    library.current_element_open.set_visible(false)
+                    library.current_element_open.open = false 
+                    library.current_element_open = nil 
+                end
+            end
+            
+            tab_holder.MouseButton1Click:Connect(cfg.open_tab)
+            
+            return setmetatable(cfg, library) 
+        end
+
+        function library:column(path) 
+            local cfg = {}
+            
+            local holder = path and self[path] or self.holder
+            
+            local column = library:create("Frame", {
+                Parent = holder,
+                BackgroundTransparency = 1,
+                Name = "\0",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })library:apply_theme(column, "inline", "BackgroundColor3") 
+            
+            library:create("UIListLayout", {
+                Parent = column,
+                Padding = dim(0, 4),
+                SortOrder = Enum.SortOrder.LayoutOrder,
+                VerticalFlex = Enum.UIFlexAlignment.Fill
+            })
+            
+            cfg["holder"] = column
+
+            return setmetatable(cfg, library) 
+        end
+
+        function library:section(options)
+            local cfg = {
+                name = options.name or "Section", 
+            }
+            
+            local section = library:create("Frame", {
+                Parent = self.holder,
+                Name = "\0",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })library:apply_theme(section, "inline", "BackgroundColor3") 
+
+            local inline = library:create("Frame", {
+                Parent = section,
+                Name = "\0",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38)
+            })library:apply_theme(inline, "outline", "BackgroundColor3") 
+
+            local background = library:create("Frame", {
+                Parent = inline,
+                Name = "\0",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+
+            local text = library:create("TextLabel", {
+                Parent = background,
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = cfg.name,
+                Name = "\0",
+                BackgroundTransparency = 1,
+                Position = dim2(0, 6, 0, 4),
+                BorderSizePixel = 0,
+                AutomaticSize = Enum.AutomaticSize.XY,
+                TextSize = 12,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+
+            library:create("UIStroke", {
+                Parent = text,
+                LineJoinMode = Enum.LineJoinMode.Miter
+            })
+
+            local accent = library:create("Frame", {
+                Parent = background,
+                Name = "\0",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 0, 2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })library:apply_theme(accent, "accent", "BackgroundColor3") 
+
+            local UIGradient = library:create("UIGradient", {
+                Parent = accent,
+                Rotation = 90,
+                Color = rgbseq{
+                    rgbkey(0, rgb(255, 255, 255)),
+                    rgbkey(1, rgb(167, 167, 167))
+                }
+            })
+
+            local UIGradient = library:create("UIGradient", {
+                Parent = background,
+                Rotation = 90,
+                Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+            })library:apply_theme(UIGradient, "contrast", "Color") 
+
+            local ScrollingFrame = library:create("ScrollingFrame", {
+                Parent = background,
+                ScrollBarImageColor3 = themes.preset.accent,
+                Active = true,
+                AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                ScrollBarThickness = 2,
+                Size = dim2(1, 0, 1, -20),
+                BackgroundTransparency = 1,
+                Position = dim2(0, 0, 0, 20),
+                BackgroundColor3 = rgb(255, 255, 255),
+                BorderColor3 = rgb(0, 0, 0),
+                BorderSizePixel = 0,
+                CanvasSize = dim2(0, 0, 0, 0)
+            })library:apply_theme(ScrollingFrame, "accent", "ScrollBarImageColor3") 
+
+            local elements = library:create("Frame", {
+                Parent = ScrollingFrame,
+                Name = "\0",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 0, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            cfg.holder = elements 
+
+            library:create("UIListLayout", {
+                Parent = elements,
+                Padding = dim(0, 4),
+                HorizontalAlignment = Enum.HorizontalAlignment.Center,
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+
+            library:create("UIPadding", {
+                Parent = ScrollingFrame,
+                PaddingBottom = dim(0, 10)
+            })
+
+            return setmetatable(cfg, library)
+        end
+
+        function library:slider(options)
+            local cfg = {
+                name = options.name or nil,
+                suffix = options.suffix or "",
+                flag = options.flag or tostring(2^789),
+                callback = options.callback or function() end, 
+
+                min = options.min or options.minimum or 0,
+                max = options.max or options.maximum or 100,
+                intervals = options.interval or options.decimal or 1,
+                default = options.default or 10,
+
+                dragging = false,
+                value = options.default or 10, 
+
+                previous_holder = self
+            } 
+
+            local slider = library:create("TextLabel", {
+                Parent = self.holder, 
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "",
+                Name = "slider",
+                ZIndex = 2,
+                Size = dim2(1, -8, 0, 12),
+                BorderSizePixel = 0,
+                BackgroundTransparency = 1,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                AutomaticSize = Enum.AutomaticSize.Y,
+                TextYAlignment = Enum.TextYAlignment.Top,
+                TextSize = 11,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            if cfg.name then 
+                local left_components = library:create("Frame", {
+                    Parent = slider,
+                    Name = "left_components",
+                    BackgroundTransparency = 1,
+                    Position = dim2(0, 2, 0, -1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 0, 0, 14),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local text = library:create("TextLabel", {
+                    Parent = left_components,
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = cfg.name,
+                    Name = "text",
+                    BackgroundTransparency = 1,
+                    Size = dim2(0, 0, 1, -1),
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.X,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                }, "text")
+
+                library:create("UIListLayout", {
+                    Parent = left_components,
+                    Padding = dim(0, 5),
+                    Name = "_",
+                    FillDirection = Enum.FillDirection.Horizontal
+                })
+            end 
+            
+            local bottom_components = library:create("Frame", {
+                Parent = slider,
+                Name = "bottom_components",
+                Position = dim2(0, 0, 0, cfg.name and 15 or 0),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 26, 0, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local slider = library:create("TextButton", {
+                Parent = bottom_components,
+                Name = "slider",
+                Position = dim2(0, 0, 0, 2),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -27, 1, 12),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38),
+                Text = "",
+                AutoButtonColor = false,
+            })library:apply_theme(slider, "outline", "BackgroundColor3") 
+            
+            local inline = library:create("Frame", {
+                Parent = slider,
+                Name = "inline",
+                Position = dim2(0, 0, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -1, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })library:apply_theme(inline, "inline", "BackgroundColor3") 
+            
+            local background = library:create("Frame", {
+                Parent = inline,
+                Name = "background",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })library:apply_theme(background, "accent", "BackgroundColor3") 
+            
+            local contrast = library:create("Frame", {
+                Parent = background,
+                Name = "contrast",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local slidertext = library:create("TextLabel", {
+                Parent = contrast,
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "12.50/100.00",
+                Name = "text",
+                BackgroundTransparency = 1,
+                Position = dim2(0, 0, 0, -1),
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                TextSize = 12,
+                ZIndex = 2,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local fill = library:create("Frame", {
+                Parent = contrast,
+                Name = "fill",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(0.75, 0, 1, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })library:apply_theme(fill, "accent", "BackgroundColor3") 
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = fill,
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(255, 255, 255)),
+                rgbkey(1, rgb(167, 167, 167))
+            }
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = contrast,
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(41, 41, 55)),
+                rgbkey(1, rgb(35, 35, 47))
+            }
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = background,
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(255, 255, 255)),
+                rgbkey(1, rgb(167, 167, 167))
+            }
+            }) 
+            
+            library:create("UIListLayout", {
+                Parent = bottom_components,
+                Padding = dim(0, 10),
+                Name = "_",
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+            
+            library:create("UIPadding", {
+                Parent = slider,
+                PaddingLeft = dim(0, 1)
+            })
+
+            function cfg.set(value)
+                cfg.value = math.clamp(library:round(value, cfg.intervals), cfg.min, cfg.max)
+
+                fill.Size = dim2((cfg.value - cfg.min) / (cfg.max - cfg.min), 0, 1, 0)
+                slidertext.Text = tostring(cfg.value) .. cfg.suffix .. "/" .. tostring(cfg.max) .. cfg.suffix
+                flags[cfg.flag] = cfg.value
+
+                cfg.callback(flags[cfg.flag])
             end
 
-        elseif obj:IsA("Highlight")
-            or obj:IsA("BillboardGui")
-            or obj:IsA("SurfaceGui")
-        then
-            obj:Destroy()
-        end
-    end
+            library:connection(uis.InputChanged, function(input)
+                if cfg.dragging and input.UserInputType == Enum.UserInputType.MouseMovement then 
+                    local size_x = (input.Position.X - slider.AbsolutePosition.X) / slider.AbsoluteSize.X
+                    local value = ((cfg.max - cfg.min) * size_x) + cfg.min
+                    cfg.set(value)
+                end
+            end)
 
-    local hum = model:FindFirstChildOfClass("Humanoid")
+            library:connection(uis.InputEnded, function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    cfg.dragging = false 
+                end 
+            end)
 
-    if hum then
-        hum.DisplayDistanceType =
-            Enum.HumanoidDisplayDistanceType.None
-    end
+            slider.MouseButton1Down:Connect(function()
+                cfg.dragging = true
+            end)
 
-    model.Parent = World
+            cfg.set(cfg.default)
+            
+            config_flags[cfg.flag] = cfg.set
 
-    local center, size = model:GetBoundingBox()
+            library.config_flags[cfg.flag] = cfg.set
 
-    ModelOffset = center:ToObjectSpace(model:GetPivot())
+            return self 
+        end 
 
-    local vertical = math.rad(Camera.FieldOfView / 2)
-    local aspect = 161 / 190
-
-    local requiredHeight =
-        size.Y / (2 * math.tan(vertical))
-
-    local requiredWidth =
-        math.max(size.X, size.Z)
-        / (2 * math.tan(vertical) * aspect)
-
-    local distance = math.max(
-        requiredHeight,
-        requiredWidth,
-        0.5
-    ) * 1.1 + size.Z * 0.5
-
-    Camera.CFrame = CFrame.lookAt(
-        Vector3.new(0, 0, distance),
-        Vector3.zero
-    )
-
-    CurrentModel = model
-
-    RotateModel()
-end
-
-SetRig = function(name)
-    S.Rig = name
-
-    RigRevision += 1
-
-    local revision = RigRevision
-
-    ClearModel()
-
-    ModelStatus.Visible = true
-    ModelStatus.Text = "loading..."
-
-    task.spawn(function()
-        local success, model, reason = pcall(function()
-            if name == "Sahur" then
-                return BuildSahur()
-
-            elseif name == "Anime" then
-                return BuildAnime()
-
-            else
-                return BuildR15()
+        function library:toggle(options)
+            local cfg = {
+                enabled = options.enabled or nil,
+                name = options.name or "Toggle",
+                flag = options.flag or tostring(math.random(1,9999999)),
+                callback = options.callback or function() end,
+                default = options.default or false,
+                colorpicker = options.color or nil,
+                previous_holder = self
+            }
+            
+            -- instances
+                local toggle_holder = library:create("TextButton", {
+                    Parent = self.holder,
+                    FontFace = library.font,
+                    TextColor3 = rgb(151, 151, 151),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "",
+                    Name = "toggle",
+                    ZIndex = 1,
+                    Size = dim2(1, -8, 0, 12),
+                    BorderSizePixel = 0,
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextYAlignment = Enum.TextYAlignment.Top,
+                    TextSize = 11,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+            
+                local right_components = library:create("Frame", {
+                    Parent = toggle_holder,
+                    Name = "right_components",
+                    Position = dim2(1, -1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 0, 0, 12),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                cfg["right_holder"] = right_components
+            
+                local list = library:create("UIListLayout", {
+                    Parent = right_components,
+                    VerticalAlignment = Enum.VerticalAlignment.Center,
+                    FillDirection = Enum.FillDirection.Horizontal,
+                    HorizontalAlignment = Enum.HorizontalAlignment.Right,
+                    Padding = dim(0, 4),
+                    Name = "list",
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })
+            
+                library:create("UIPadding", {
+                    Parent = toggle_holder
+                })
+            
+                local left_components = library:create("Frame", {
+                    Parent = toggle_holder,
+                    Name = "left_components",
+                    BackgroundTransparency = 1,
+                    Position = dim2(0, 0, 0, 0),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 0, 0, 14),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+            
+                local text = library:create("TextLabel", {
+                    Parent = left_components,
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = cfg.name,
+                    Name = "text",
+                    BackgroundTransparency = 1,
+                    Size = dim2(0, 0, 1, -1),
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.X,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+            
+                library:create("UIStroke", {
+                    Parent = text,
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+            
+                library:create("UIListLayout", {
+                    Parent = left_components,
+                    Padding = dim(0, 5),
+                    Name = "_",
+                    FillDirection = Enum.FillDirection.Horizontal
+                })
+            
+                local toggle = library:create("TextButton", {
+                    Parent = left_components,
+                    Name = "!toggle",
+                    Text = "",
+                    AutoButtonColor = false,
+                    Position = dim2(0, 0, 0, 2),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 15, 0, 15),
+                    BorderSizePixel = 0,
+                    ZIndex = 1, 
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(toggle, "outline", "BackgroundColor3") 
+            
+                local inline = library:create("Frame", {
+                    Parent = toggle,
+                    Name = "inline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(inline, "inline", "BackgroundColor3") 
+            
+                local background = library:create("Frame", {
+                    Parent = inline,
+                    Name = "background",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = themes.preset.accent
+                })library:apply_theme(background, "accent", "BackgroundColor3") 
+            
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Rotation = 90,
+                    Color = rgbseq{
+                        rgbkey(0, rgb(255, 255, 255)),
+                        rgbkey(1, rgb(167, 167, 167))
+                    }
+                })
+            -- 
+        
+            function cfg.set(bool)
+                background.BackgroundColor3 = bool and themes.preset.accent or themes.preset.inline
+        
+                flags[cfg.flag] = bool
+                
+                cfg.callback(bool)
             end
-        end)
+        
+            library:connection(toggle_holder.MouseButton1Click, function()
+                cfg.enabled = not cfg.enabled
+        
+                cfg.set(cfg.enabled)
+            end)
 
-        if revision ~= RigRevision or not Alive then
-            if success and model then
-                model:Destroy()
-            end
+            library:connection(toggle.MouseButton1Click, function()
+                cfg.enabled = not cfg.enabled
+        
+                cfg.set(cfg.enabled)
+            end)
 
-            return
+            cfg.set(cfg.default)
+        
+            self.previous_holder = left_components
+            self.right_holder = right_components
+            
+            library.config_flags[cfg.flag] = cfg.set
+
+            return self
         end
-
-        if not success or not model then
-            local message = success
-                and (reason or "Model unavailable")
-                or "Model loading failed"
-
-            ModelStatus.Text = message
-            ModelStatus.Visible = true
-
-            Notify(message)
-
-            if not success then
-                warn("[AstraHook]", model)
-            end
-
-            return
-        end
-
-        local prepared, err = pcall(function()
-            PrepareModel(model)
-        end)
-
-        if not prepared then
-            model:Destroy()
-
-            ClearModel()
-
-            ModelStatus.Text = "Invalid model"
-            ModelStatus.Visible = true
-
-            warn("[AstraHook]", err)
-
-            return
-        end
-
-        ModelStatus.Visible = false
-    end)
-end
-
---==================================================
--- RIG TYPE SELECTOR
---==================================================
-
-Text(
-    Preview,
-    "type",
-    U(160, 16),
-    U(11, 247)
-)
-
-local RigBar = Frame(
-    Preview,
-    U(163, 20),
-    U(11, 265),
-    C.Element
-)
-
-local RigBack = Button(
-    RigBar,
-    "<",
-    U(27, 20),
-    U(0, 0)
-)
-
-local RigForward = Button(
-    RigBar,
-    ">",
-    U(27, 20),
-    U(136, 0)
-)
-
-local RigValue = Button(
-    RigBar,
-    "R15",
-    U(109, 20),
-    U(27, 0)
-)
-
-local RigOptions = {
-    "R15",
-    "Sahur",
-    "Anime"
-}
-
-local function CycleRig(direction)
-    local index = table.find(
-        RigOptions,
-        S.Rig
-    ) or 1
-
-    index = ((index - 1 + direction) % #RigOptions) + 1
-
-    local newRig = RigOptions[index]
-
-    RigValue.Text = newRig
-
-    SetRig(newRig)
-
-    Refresh()
-end
-
-RigBack.MouseButton1Click:Connect(function()
-    CycleRig(-1)
-end)
-
-RigForward.MouseButton1Click:Connect(function()
-    CycleRig(1)
-end)
-
-RigValue.MouseButton1Click:Connect(function()
-    CycleRig(1)
-end)
-
-RigValue.MouseButton2Click:Connect(function()
-    CycleRig(-1)
-end)
-
---==================================================
--- MANUAL ROTATION
---==================================================
-
-local DrawRotation = Slider(
-    Preview,
-    "rotation",
-    "Rotation",
-    0,
-    360,
-    294,
-    "°",
-    RotateModel,
-    163
-)
-
-local RotateArea = Button(
-    Preview,
-    "",
-    U(161, 190),
-    U(12, 49)
-)
-
-RotateArea.MouseButton1Down:Connect(function(x)
-    local startX = x
-    local startRotation = S.Rotation
-
-    StartDrag(function(mouse)
-        local delta = mouse.X - startX
-
-        S.Rotation = math.round(
-            (startRotation + delta * 1.6) % 360
-        )
-
-        RotateModel()
-        DrawRotation(false)
-    end)
-end)
-
-local ResetRotation = Button(
-    Preview,
-    "reset rotation",
-    U(163, 17),
-    U(11, 331)
-)
-
-ResetRotation.TextColor3 = C.Muted
-ResetRotation.TextSize = 11
-
-ResetRotation.MouseButton1Click:Connect(function()
-    S.Rotation = 0
-
-    RotateModel()
-    DrawRotation(true)
-end)
-
---==================================================
--- PREVIEW CHAMS
---==================================================
-
-local Patterns = {
-    "flow",
-    "galaxy",
-    "plasma",
-    "aurora",
-    "lava",
-    "matrix",
-    "grid",
-    "vapor"
-}
-
-local Palettes = {
-    flow = {
-        RGB(35, 85, 255),
-        RGB(140, 225, 255)
-    },
-
-    galaxy = {
-        RGB(75, 35, 185),
-        RGB(225, 75, 235)
-    },
-
-    plasma = {
-        RGB(140, 70, 255),
-        RGB(80, 185, 255)
-    },
-
-    aurora = {
-        RGB(40, 255, 165),
-        RGB(125, 90, 255)
-    },
-
-    lava = {
-        RGB(200, 25, 0),
-        RGB(255, 145, 20)
-    },
-
-    matrix = {
-        RGB(0, 55, 15),
-        RGB(30, 255, 85)
-    },
-
-    grid = {
-        RGB(55, 75, 165),
-        RGB(90, 225, 255)
-    },
-
-    vapor = {
-        RGB(255, 105, 195),
-        RGB(70, 225, 255)
-    }
-}
-
-local ChamsTime = 0
-local ChamsAccumulator = 0
-
-local function PatternValue(pattern, x, y, z, t)
-    local result
-
-    if pattern == "flow" then
-        result = math.sin(y * 2 + x + t)
-
-    elseif pattern == "galaxy" then
-        result = math.sin(
-            math.sqrt(x * x + y * y) * 4 - t
-        )
-
-    elseif pattern == "plasma" then
-        result = (
-            math.sin(x * 3 + t)
-            + math.sin(y * 3 - t)
-            + math.cos(z * 2 + t)
-        ) / 3
-
-    elseif pattern == "aurora" then
-        result = math.sin(
-            y * 2 + math.sin(x * 3 + t) * 2 + t
-        )
-
-    elseif pattern == "lava" then
-        result = math.noise(
-            x * 0.8,
-            y * 0.7 - t * 0.35,
-            z + t * 0.1
-        ) * 2
-
-    elseif pattern == "matrix" then
-        result = math.sin(
-            y * 5 - t * 3
-            + math.floor(x * 3) * 2
-        )
-
-    elseif pattern == "grid" then
-        result = math.cos(x * 5 + t)
-            * math.sin(y * 5 + t)
-
-    elseif pattern == "vapor" then
-        result = math.sin(
-            y * 1.5 + x * 1.5 + t
-        )
-
-    else
-        result = 0
-    end
-
-    return math.clamp(
-        result * 0.5 + 0.5,
-        0,
-        1
-    )
-end
-
-local function UpdateChams()
-    local palette = Palettes[S.Pattern]
-        or Palettes.plasma
-
-    local a = S.CustomColors
-        and S.ColorA
-        or palette[1]
-
-    local b = S.CustomColors
-        and S.ColorB
-        or palette[2]
-
-    for _, info in ipairs(Parts) do
-        local part = info.Part
-
-        if not part.Parent then
-            continue
-        end
-
-        if S.Chams then
-            local p = part.Position
-
-            local amount = PatternValue(
-                S.Pattern,
-                p.X,
-                p.Y,
-                p.Z,
-                ChamsTime
-            )
-
-            local color = a:Lerp(b, amount)
-
-            part.Color = info.Color:Lerp(
-                color,
-                S.Intensity / 100
-            )
-
-            part.Material = Enum.Material.SmoothPlastic
-        else
-            part.Color = info.Color
-            part.Material = info.Material
-        end
-    end
-end
-
-local function UpdateSkeleton()
-    SkeletonRoot.Visible = S.Skeleton
-
-    if not S.Skeleton then
-        return
-    end
-
-    for i, pair in ipairs(Bones) do
-        local startPart = NamedParts[pair[1]]
-        local endPart = NamedParts[pair[2]]
-
-        local line = BoneLines[i]
-
-        line.Visible = false
-
-        if startPart and endPart then
-            local a = Project(startPart.Position)
-            local b = Project(endPart.Position)
-
-            if a and b then
-                DrawBone(line, a, b)
-            end
-        end
-    end
-end
-
-Connect(RunService.RenderStepped, function(dt)
-    if not Preview.Visible or not CurrentModel then
-        return
-    end
-
-    ChamsAccumulator += dt
-
-    if ChamsAccumulator >= 1 / 30 then
-        ChamsTime += ChamsAccumulator * S.Speed / 20
-
-        ChamsAccumulator = 0
-
-        UpdateChams()
-        UpdateSkeleton()
-    end
-end)
-
---==================================================
--- COMBAT PAGE
---==================================================
-
-local CombatLeft = Group(
-    Pages.combat,
-    "target hud",
-    false
-)
-
-local CombatRight = Group(
-    Pages.combat,
-    "armor viewer",
-    true
-)
-
-Toggle(
-    CombatLeft,
-    "enabled",
-    "Target",
-    14
-)
-
-Toggle(
-    CombatLeft,
-    "gradient",
-    "Gradient",
-    37
-)
-
-Toggle(
-    CombatLeft,
-    "damage effect",
-    "Damage",
-    60
-)
-
-Slider(
-    CombatLeft,
-    "width",
-    "HUDWidth",
-    150,
-    300,
-    88,
-    "px",
-    UpdateHUD
-)
-
-Slider(
-    CombatLeft,
-    "scale",
-    "HUDScale",
-    70,
-    140,
-    130,
-    "%",
-    UpdateHUD
-)
-
-ColorOption(
-    CombatLeft,
-    "health color",
-    "HPColor",
-    177
-)
-
-ColorOption(
-    CombatLeft,
-    "low health color",
-    "HPEnd",
-    202
-)
-
-Action(
-    CombatLeft,
-    "reset hud position",
-    246,
-    function()
-        TargetHUD.Position = UDim2.new(
-            0.5, 0,
-            1, -80
-        )
-    end
-)
-
-Action(
-    CombatLeft,
-    "reset hud size",
-    277,
-    function()
-        S.HUDWidth = 210
-        S.HUDScale = 100
-
-        Refresh()
-    end
-)
-
-Toggle(
-    CombatRight,
-    "enabled",
-    "Armor",
-    14
-)
-
-Toggle(
-    CombatRight,
-    "durability values",
-    "ArmorValues",
-    37
-)
-
-ColorOption(
-    CombatRight,
-    "armor color",
-    "ArmorColor",
-    66
-)
-
-Line(CombatRight, 98)
-
-Text(
-    CombatRight,
-    "armor information",
-    U(207, 18),
-    U(11, 108),
-    C.Muted
-)
-
-local ArmorDetails = {}
-
-for i, name in ipairs({
-    "helmet",
-    "chest",
-    "legs",
-    "boots"
-}) do
-    local y = 133 + (i - 1) * 24
-
-    Text(
-        CombatRight,
-        name,
-        U(130, 18),
-        U(11, y),
-        C.Text
-    )
-
-    local amount = Text(
-        CombatRight,
-        "--",
-        U(65, 18),
-        U(153, y),
-        C.Muted
-    )
-
-    amount.TextXAlignment = Enum.TextXAlignment.Right
-
-    ArmorDetails[i] = amount
-end
-
-local ArmorInfoTime = 0
-
-Connect(RunService.Heartbeat, function(dt)
-    ArmorInfoTime += dt
-
-    if ArmorInfoTime < 0.25 then
-        return
-    end
-
-    ArmorInfoTime = 0
-
-    if not S.Menu or CurrentTab ~= "combat" then
-        return
-    end
-
-    local character = Player.Character
-
-    for i, attribute in ipairs(ArmorAttributes) do
-        local value = character
-            and character:GetAttribute(attribute)
-
-        if value == nil then
-            value = Player:GetAttribute(attribute)
-        end
-
-        ArmorDetails[i].Text =
-            typeof(value) == "number"
-            and tostring(math.floor(value)) .. "%"
-            or "--"
-
-        ArmorDetails[i].TextColor3 = S.ArmorColor
-    end
-end)
-
---==================================================
--- VISUALS PAGE
---==================================================
-
-local VisualLeft = Group(
-    Pages.visuals,
-    "esp",
-    false
-)
-
-local VisualRight = Group(
-    Pages.visuals,
-    "chams",
-    true
-)
-
-Toggle(
-    VisualLeft,
-    "box",
-    "Box",
-    14
-)
-
-Toggle(
-    VisualLeft,
-    "skeleton",
-    "Skeleton",
-    36
-)
-
-Toggle(
-    VisualLeft,
-    "healthbar",
-    "HealthBar",
-    58
-)
-
-Toggle(
-    VisualLeft,
-    "names",
-    "Names",
-    80
-)
-
-Toggle(
-    VisualLeft,
-    "gradient",
-    "Gradient",
-    102
-)
-
-Selector(
-    VisualLeft,
-    "box type",
-    "BoxType",
-    {
-        "full",
-        "corner"
-    },
-    127,
-    UpdateBox
-)
-
-Slider(
-    VisualLeft,
-    "thickness",
-    "Thickness",
-    1,
-    4,
-    171,
-    "px",
-    UpdateBox
-)
-
-Slider(
-    VisualLeft,
-    "preview health",
-    "PreviewHP",
-    0,
-    100,
-    212,
-    "%",
-    UpdatePreviewHealth
-)
-
-Toggle(
-    VisualLeft,
-    "esp preview",
-    "Preview",
-    258
-)
-
-Action(
-    VisualLeft,
-    "reload model",
-    292,
-    function()
-        SetRig(S.Rig)
-    end
-)
-
-Toggle(
-    VisualRight,
-    "enabled",
-    "Chams",
-    14
-)
-
-Selector(
-    VisualRight,
-    "pattern",
-    "Pattern",
-    Patterns,
-    40,
-    UpdateChams
-)
-
-Slider(
-    VisualRight,
-    "speed",
-    "Speed",
-    0,
-    100,
-    85,
-    "%"
-)
-
-Slider(
-    VisualRight,
-    "intensity",
-    "Intensity",
-    0,
-    100,
-    126,
-    "%",
-    UpdateChams
-)
-
-Toggle(
-    VisualRight,
-    "custom colors",
-    "CustomColors",
-    170
-)
-
-ColorOption(
-    VisualRight,
-    "primary color",
-    "ColorA",
-    194
-)
-
-ColorOption(
-    VisualRight,
-    "secondary color",
-    "ColorB",
-    216
-)
-
-Line(VisualRight, 241)
-
-ColorOption(
-    VisualRight,
-    "box color",
-    "BoxColor",
-    250
-)
-
-ColorOption(
-    VisualRight,
-    "skeleton color",
-    "SkeletonColor",
-    274
-)
-
-ColorOption(
-    VisualRight,
-    "name color",
-    "NameColor",
-    298
-)
-
---==================================================
--- LOCAL PAGE
---==================================================
-
-local LocalLeft = Group(
-    Pages["local"],
-    "overlays",
-    false
-)
-
-local LocalRight = Group(
-    Pages["local"],
-    "keybinds",
-    true
-)
-
-Toggle(
-    LocalLeft,
-    "target hud",
-    "Target",
-    14
-)
-
-Toggle(
-    LocalLeft,
-    "armor viewer",
-    "Armor",
-    37
-)
-
-Toggle(
-    LocalLeft,
-    "watermark",
-    "Watermark",
-    60
-)
-
-Toggle(
-    LocalLeft,
-    "keybind list",
-    "Keybinds",
-    83
-)
-
-Toggle(
-    LocalLeft,
-    "esp preview",
-    "Preview",
-    106
-)
-
-Toggle(
-    LocalLeft,
-    "lock position",
-    "Lock",
-    129
-)
-
-Action(
-    LocalLeft,
-    "show overlays",
-    166,
-    function()
-        for _, key in ipairs({
-            "Target",
-            "Armor",
-            "Watermark",
-            "Keybinds",
-            "Preview"
-        }) do
-            Binds[key].Mode = "toggle"
-            S[key] = true
-        end
-
-        Refresh()
-    end
-)
-
-Action(
-    LocalLeft,
-    "hide overlays",
-    196,
-    function()
-        for _, key in ipairs({
-            "Target",
-            "Armor",
-            "Watermark",
-            "Keybinds",
-            "Preview"
-        }) do
-            Binds[key].Mode = "toggle"
-            S[key] = false
-        end
-
-        Refresh()
-    end
-)
-
-Action(
-    LocalLeft,
-    "reset positions",
-    226,
-    function()
-        ResetPositions()
-    end
-)
-
-local MainBinds = {
-    "Menu",
-    "Preview",
-    "Target",
-    "Armor",
-    "Watermark",
-    "Keybinds",
-    "Box",
-    "Skeleton",
-    "Chams"
-}
-
-for i, key in ipairs(MainBinds) do
-    local y = 13 + (i - 1) * 23
-
-    Text(
-        LocalRight,
-        FeatureNames[key],
-        U(135, 18),
-        U(11, y)
-    )
-
-    BindButton(
-        LocalRight,
-        key,
-        U(143, y),
-        75
-    )
-end
-
-Line(LocalRight, 224)
-
-Text(
-    LocalRight,
-    "left click: set key",
-    U(207, 16),
-    U(11, 231),
-    C.Muted,
-    11
-)
-
-Text(
-    LocalRight,
-    "right click: mode",
-    U(207, 16),
-    U(11, 248),
-    C.Muted,
-    11
-)
-
-Text(
-    LocalRight,
-    "backspace: clear",
-    U(207, 16),
-    U(11, 265),
-    C.Muted,
-    11
-)
-
-Action(
-    LocalRight,
-    "reset keybinds",
-    299,
-    function()
-        Listening = nil
-
-        table.clear(Held)
-
-        for _, key in ipairs(FeatureOrder) do
-            Binds[key].Key = nil
-            Binds[key].Mode = "toggle"
-        end
-
-        Binds.Menu.Key = Enum.KeyCode.RightShift
-        Binds.Target.Key = Enum.KeyCode.T
-        Binds.Preview.Key = Enum.KeyCode.P
-        Binds.Keybinds.Key = Enum.KeyCode.K
-        Binds.Watermark.Key = Enum.KeyCode.U
-
-        Refresh()
-
-        Notify("Keybinds reset")
-    end
-)
-
---==================================================
--- UI PAGE
--- NO THEMES
---==================================================
-
-local UILeft = Group(
-    Pages.ui,
-    "interface",
-    false
-)
-
-local UIRight = Group(
-    Pages.ui,
-    "settings",
-    true
-)
-
-ColorOption(
-    UILeft,
-    "accent color",
-    "Accent",
-    15
-)
-
-Toggle(
-    UILeft,
-    "animations",
-    "Animations",
-    41
-)
-
-Slider(
-    UILeft,
-    "menu scale",
-    "Scale",
-    75,
-    125,
-    70,
-    "%",
-    function(value)
-        MainScale.Scale = value / 100
-    end
-)
-
-Slider(
-    UILeft,
-    "animation speed",
-    "AnimationSpeed",
-    5,
-    35,
-    114,
-    ""
-)
-
-Action(
-    UILeft,
-    "reset accent",
-    164,
-    function()
-        S.Accent = RGB(210, 22, 28)
-
-        Refresh()
-    end
-)
-
-Action(
-    UILeft,
-    "reset scale",
-    195,
-    function()
-        S.Scale = 100
-
-        Refresh()
-    end
-)
-
-Action(
-    UILeft,
-    "reset colors",
-    226,
-    function()
-        S.Accent = RGB(210, 22, 28)
-
-        S.BoxColor = RGB(225, 225, 225)
-        S.SkeletonColor = RGB(240, 240, 240)
-        S.NameColor = RGB(225, 225, 225)
-
-        S.HPColor = RGB(100, 215, 135)
-        S.HPEnd = RGB(225, 60, 65)
-
-        S.ArmorColor = RGB(130, 165, 220)
-
-        S.ColorA = RGB(135, 85, 255)
-        S.ColorB = RGB(90, 195, 255)
-
-        Refresh()
-    end
-)
-
-Toggle(
-    UIRight,
-    "lock position",
-    "Lock",
-    14
-)
-
-Toggle(
-    UIRight,
-    "watermark",
-    "Watermark",
-    37
-)
-
-Toggle(
-    UIRight,
-    "keybind list",
-    "Keybinds",
-    60
-)
-
-Toggle(
-    UIRight,
-    "esp preview",
-    "Preview",
-    83
-)
-
-Text(
-    UIRight,
-    "menu key",
-    U(125, 18),
-    U(11, 114)
-)
-
-BindButton(
-    UIRight,
-    "Menu",
-    U(143, 114),
-    75
-)
-
-Action(
-    UIRight,
-    "reset positions",
-    151,
-    function()
-        ResetPositions()
-    end
-)
-
-Action(
-    UIRight,
-    "reload preview",
-    182,
-    function()
-        SetRig(S.Rig)
-    end
-)
-
-Action(
-    UIRight,
-    "close menu",
-    213,
-    function()
-        SetFeature("Menu", false)
-    end
-)
-
---==================================================
--- RESET POSITIONS
---==================================================
-
-ResetPositions = function()
-    Holder.Position = UDim2.new(
-        0.5, -100,
-        0.5, 0
-    )
-
-    Preview.Position = UDim2.new(
-        0.5, 165,
-        0.5, -177
-    )
-
-    TargetHUD.Position = UDim2.new(
-        0.5, 0,
-        1, -80
-    )
-
-    Watermark.Position = U(12, 12)
-
-    KeyWindow.Position = UDim2.new(
-        0, 12,
-        0.38, 0
-    )
-
-    Notify("Positions reset")
-end
-
---==================================================
--- REFRESH
---==================================================
-
-Refresh = function()
-    if not Alive then
-        return
-    end
-
-    for key, bind in pairs(Binds) do
-        if bind.Mode == "always" then
-            S[key] = true
-        end
-    end
-
-    Holder.Visible = S.Menu
-
-    Preview.Visible = S.Menu and S.Preview
-
-    Watermark.Visible = S.Watermark
-    KeyWindow.Visible = S.Keybinds
-
-    MainScale.Scale = S.Scale / 100
-
-    Indicator.BackgroundColor3 = S.Accent
-    WatermarkAccent.BackgroundColor3 = S.Accent
-
-    PreviewName.Visible = S.Names
-    PreviewName.TextColor3 = S.NameColor
-
-    RigValue.Text = S.Rig
-
-    if not S.Menu then
-        Picker.Visible = false
-        BindMenu.Visible = false
-
-        Listening = nil
-        ActiveDrag = nil
-    end
-
-    for _, callback in ipairs(Updates) do
-        callback()
-    end
-
-    UpdateBox()
-    UpdatePreviewHealth()
-    UpdateSkeleton()
-    UpdateChams()
-
-    UpdateHUD()
-    UpdateBindList()
-end
-
---==================================================
--- KEYBIND INPUT
---==================================================
-
-Connect(UIS.InputBegan, function(input, processed)
-    if not Alive then
-        return
-    end
-
-    if UIS:GetFocusedTextBox() then
-        return
-    end
-
-    if Listening then
-        if input.KeyCode == Enum.KeyCode.Escape then
-            Listening = nil
-
-            Refresh()
-
-            return
-        end
-
-        if input.KeyCode == Enum.KeyCode.Backspace
-            or input.KeyCode == Enum.KeyCode.Delete
-        then
-            if Listening == "Menu" then
-                Notify("Menu key cannot be removed")
-                return
+        
+        function library:colorpicker(options)
+            local parent = self.right_holder
+            
+            local cfg = {
+                name = options.name or "Color", 
+                flag = options.flag or tostring(2^789),
+                color = options.color or Color3.new(1, 1, 1), -- Default to white color if not provided
+                alpha = options.alpha or 1,
+                callback = options.callback or function() end,
+                holder = self.previous_holder
+            }
+
+            local dragging_sat = false 
+            local dragging_hue = false 
+            local dragging_alpha = false 
+
+            local h, s, v = cfg.color:ToHSV() 
+            local a = cfg.alpha 
+            
+            -- colorpicker button 
+                local colorpicker_button = library:create("TextButton", {
+                    Parent = parent,
+                    Name = "outline",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 24, 0, 14),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38),
+                    Text = "",
+                    AutoButtonColor = false,
+                })library:apply_theme(colorpicker_button, "outline", "BackgroundColor3") 
+            
+                local inline = library:create("Frame", {
+                    Parent = colorpicker_button,
+                    Name = "inline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(inline, "inline", "BackgroundColor3") 
+            
+                local handler = library:create("Frame", {
+                    Parent = inline,
+                    Name = "handler",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(250, 165, 27)
+                })
+            
+                local UIGradient = library:create("UIGradient", {
+                    Parent = handler,
+                    Rotation = 90,
+                    Color = rgbseq{
+                        rgbkey(0, rgb(255, 255, 255)),
+                        rgbkey(1, rgb(167, 167, 167))
+                    }
+                })
+            -- 
+
+            -- colorpicker instances
+                local colorpicker_holder = library:create("Frame", {
+                    Parent = sgui,
+                    Name = "colorpicker",
+                    Position = dim2(0, colorpicker_button.AbsolutePosition.X + 1, 0, colorpicker_button.AbsolutePosition.Y + 17),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 190, 0, 190),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38),
+                    Visible = false,
+                    ZIndex = 1
+                })library:apply_theme(colorpicker_holder, "outline", "BackgroundColor3") 
+
+                library:make_resizable(colorpicker_holder)
+                
+                local window_inline = library:create("Frame", {
+                    Parent = colorpicker_holder,
+                    Name = "window_inline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = themes.preset.accent
+                })library:apply_theme(window_inline, "accent", "BackgroundColor3") 
+                
+                local window_holder = library:create("Frame", {
+                    Parent = window_inline,
+                    Name = "window_holder",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(32, 32, 38),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })library:apply_theme(window_holder, "outline", "BackgroundColor3") 
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = window_holder,
+                    Rotation = 90,
+                    Name = "_",
+                    Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local text = library:create("TextLabel", {
+                    Parent = window_holder,
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = cfg.name,
+                    Name = "text",
+                    BackgroundTransparency = 1,
+                    Position = dim2(0, 2, 0, 4),
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.XY,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIStroke", {
+                    Parent = text,
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+                
+                library:create("UIPadding", {
+                    Parent = window_holder,
+                    Name = "_",
+                    PaddingBottom = dim(0, 4),
+                    PaddingRight = dim(0, 4),
+                    PaddingLeft = dim(0, 4)
+                })
+                
+                local main_holder = library:create("Frame", {
+                    Parent = window_holder,
+                    Name = "main_holder",
+                    Position = dim2(0, 0, 0, 20),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, -20),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(main_holder, "inline", "BackgroundColor3") 
+                
+                local main_holder_inline = library:create("Frame", {
+                    Parent = main_holder,
+                    Name = "main_holder_inline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(main_holder_inline, "outline", "BackgroundColor3") 
+                
+                local main_holder_background = library:create("Frame", {
+                    Parent = main_holder_inline,
+                    Name = "main_holder_background",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = main_holder_background,
+                    Rotation = 90,
+                    Name = "_",
+                    Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                library:create("UIPadding", {
+                    Parent = main_holder_background,
+                    PaddingTop = dim(0, 4),
+                    Name = "_",
+                    PaddingBottom = dim(0, 4),
+                    PaddingRight = dim(0, 4),
+                    PaddingLeft = dim(0, 4)
+                })
+                
+                local alpha = library:create("TextButton", {
+                    Parent = main_holder_background,
+                    AnchorPoint = vec2(0, 0.5),
+                    Name = "alpha",
+                    Position = dim2(0, 0, 1, -8),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -20, 0, 14),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75),
+                    Text = "",
+                    AutoButtonColor = false,
+                })library:apply_theme(alpha, "inline", "BackgroundColor3") 
+                
+                local outline = library:create("Frame", {
+                    Parent = alpha,
+                    Name = "outline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(outline, "outline", "BackgroundColor3") 
+                
+                local alpha_drag = library:create("Frame", {
+                    Parent = outline,
+                    Name = "alpha_drag",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(0, 221, 255)
+                })
+                
+                local alphaind = library:create("ImageLabel", {
+                    Parent = alpha_drag,
+                    ScaleType = Enum.ScaleType.Tile,
+                    BorderColor3 = rgb(0, 0, 0),
+                    Image = "rbxassetid://18274452449",
+                    BackgroundTransparency = 1,
+                    Name = "alphaind",
+                    Size = dim2(1, 0, 1, 0),
+                    TileSize = dim2(0, 6, 0, 6),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = alphaind,
+                    Transparency = numseq{
+                        numkey(0, 0),
+                        numkey(1, 1)
+                    }
+                })
+                
+                local alpha_picker = library:create("Frame", {
+                    Parent = alpha_drag,
+                    Name = "alpha_picker",
+                    BorderMode = Enum.BorderMode.Inset,
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 4, 1, 0),
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local hue = library:create("TextButton", {
+                    Parent = main_holder_background,
+                    AnchorPoint = vec2(1, 0),
+                    Name = "hue",
+                    Position = dim2(1, -1, 0, 0),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 14, 1, -20),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75),
+                    Text = "",
+                    AutoButtonColor = false
+                })
+                
+                local outline = library:create("Frame", {
+                    Parent = hue,
+                    Name = "outline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })
+                
+                local Frame = library:create("Frame", {
+                    Parent = outline,
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = Frame,
+                    Rotation = 270,
+                    Color = rgbseq{
+                    rgbkey(0, rgb(255, 0, 0)),
+                    rgbkey(0.17000000178813934, rgb(255, 255, 0)),
+                    rgbkey(0.33000001311302185, rgb(0, 255, 0)),
+                    rgbkey(0.5, rgb(0, 255, 255)),
+                    rgbkey(0.6700000166893005, rgb(0, 0, 255)),
+                    rgbkey(0.8299999833106995, rgb(255, 0, 255)),
+                    rgbkey(1, rgb(255, 0, 0))
+                }
+                }) 
+                
+                local hue_picker = library:create("Frame", {
+                    Parent = Frame,
+                    Name = "hue_picker",
+                    BorderMode = Enum.BorderMode.Inset,
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 0, 4),
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local visualize = library:create("Frame", {
+                    Parent = main_holder_background,
+                    AnchorPoint = vec2(1, 1),
+                    Name = "visualize",
+                    Position = dim2(1, -1, 1, -1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 14, 0, 14),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(visualize, "inline", "BackgroundColor3") 
+                
+                local outline = library:create("Frame", {
+                    Parent = visualize,
+                    Size = dim2(1, -2, 1, -2),
+                    Name = "outline",
+                    Active = true,
+                    BorderColor3 = rgb(0, 0, 0),
+                    Position = dim2(0, 1, 0, 1),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(outline, "outline", "BackgroundColor3") 
+                
+                local visualize = library:create("Frame", {
+                    Parent = outline,
+                    Size = dim2(1, -2, 1, -2),
+                    Name = "visualize",
+                    Active = true,
+                    BorderColor3 = rgb(0, 0, 0),
+                    Position = dim2(0, 1, 0, 1),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(0, 221, 255)
+                })
+                
+                local satval_picker = library:create("Frame", {
+                    Parent = main_holder_background,
+                    Name = "satval_picker",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -20, 1, -20),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(satval_picker, "inline", "BackgroundColor3") 
+                
+                local outline = library:create("Frame", {
+                    Parent = satval_picker,
+                    Name = "outline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(outline, "outline", "BackgroundColor3") 
+                
+                local colorpicker = library:create("Frame", {
+                    Parent = outline,
+                    Name = "colorpicker",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(0, 221, 255)
+                })
+                
+                local sat = library:create("TextButton", {
+                    Parent = colorpicker,
+                    Name = "sat",
+                    Size = dim2(1, 0, 1, 0),
+                    BorderColor3 = rgb(0, 0, 0),
+                    ZIndex = 2,
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255),
+                    Text = "",
+                    AutoButtonColor = false,
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = sat,
+                    Rotation = 270,
+                    Transparency = numseq{
+                        numkey(0, 0),
+                        numkey(1, 1)
+                    },
+                    Color = rgbseq{
+                        rgbkey(0, rgb(0, 0, 0)),
+                        rgbkey(1, rgb(0, 0, 0))
+                    }
+                })
+                
+                local val = library:create("TextButton", {
+                    Parent = colorpicker,
+                    Name = "val",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, 0),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255),
+                    Text = "",
+                    AutoButtonColor = false,
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = val,
+                    Transparency = numseq{
+                        numkey(0, 0),
+                        numkey(1, 1)
+                    }
+                })
+                
+                local satval_picker_REAL = library:create("Frame", {
+                    Parent = colorpicker,
+                    Name = "satval_picker_REAL",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 2, 0, 2),
+                    BorderSizePixel = 1,
+                    BackgroundColor3 = rgb(255, 255, 255),
+                    ZIndex = 3, 
+                })
+            -- 
+                
+            function cfg.set_visible(bool)
+                colorpicker_holder.Visible = bool
+
+                if bool then 
+                    if library.current_element_open and library.current_element_open ~= cfg then 
+                        library.current_element_open.set_visible(false)
+                        library.current_element_open.open = false 
+                    end
+
+                    library.current_element_open = cfg 
+                end
+            end 
+
+            colorpicker_button.MouseButton1Click:Connect(function()		
+                cfg.open = not cfg.open
+
+                cfg.set_visible(cfg.open) 
+            end)
+
+            colorpicker_button:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+                colorpicker_holder.Position = dim2(0, colorpicker_button.AbsolutePosition.X + 1, 0, colorpicker_button.AbsolutePosition.Y + 17)
+            end)
+
+            function cfg.set(color, alpha)
+                if color then 
+                    h, s, v = color:ToHSV()
+                end 
+            
+                if alpha then 
+                    a = alpha
+                end 
+            
+                local hsv_position = Color3.fromHSV(h, s, v)
+                local Color = Color3.fromHSV(h, s, v)
+                
+                local value = 1 - h
+                local offset = (value < 1) and 0 or -4
+                hue_picker.Position = dim2(0, 0, value, offset)
+
+                local offset = (a < 1) and 0 or -4
+                alpha_picker.Position = dim2(a, offset, 0, 0)
+
+                alpha_drag.BackgroundColor3 = Color3.fromHSV(h, s, v)
+                
+                visualize.BackgroundColor3 = Color
+                handler.BackgroundColor3 = Color 
+
+                colorpicker.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+                
+                cfg.color = Color
+                cfg.alpha = a
+                
+                local s_offset = (s < 1) and 0 or -3
+                local v_offset = (1 - v < 1) and 0 or -3
+                satval_picker_REAL.Position = dim2(s, s_offset, 1 - v, v_offset)
+
+                flags[cfg.flag] = {} 
+                flags[cfg.flag]["Color"] = Color
+                flags[cfg.flag]["Transparency"] = a
+            
+                cfg.callback(Color, a)
             end
 
-            local key = Listening
+            function cfg.update_color() 
+                local mouse = uis:GetMouseLocation() 
 
-            Binds[key].Key = nil
-            Binds[key].Mode = "toggle"
+                if dragging_sat then	
+                    s = math.clamp((vec2(mouse.X, mouse.Y - gui_offset) - val.AbsolutePosition).X / val.AbsoluteSize.X, 0, 1)
+                    v = 1 - math.clamp((vec2(mouse.X, mouse.Y - gui_offset) - sat.AbsolutePosition).Y / sat.AbsoluteSize.Y, 0, 1)
+                elseif dragging_hue then 
+                    h = math.clamp(1 - (vec2(mouse.X, mouse.Y - gui_offset) - hue.AbsolutePosition).Y / hue.AbsoluteSize.Y, 0, 1)
+                elseif dragging_alpha then 
+                    a = math.clamp((vec2(mouse.X, mouse.Y - gui_offset) - alpha.AbsolutePosition).X / alpha.AbsoluteSize.X, 0, 1)
+                end
 
-            Held[key] = nil
-
-            Listening = nil
-
-            Refresh()
-
-            Notify("Keybind removed")
-
-            return
-        end
-
-        local newKey = ReadKey(input)
-
-        if not newKey then
-            return
-        end
-
-        for feature, bind in pairs(Binds) do
-            if feature ~= Listening and bind.Key == newKey then
-                Notify(
-                    "Already used: " .. FeatureNames[feature]
-                )
-
-                return
+                cfg.set(nil, nil)
             end
+
+            alpha.MouseButton1Down:Connect(function()
+                dragging_alpha = true 
+            end)
+
+            hue.MouseButton1Down:Connect(function()
+                dragging_hue = true 
+            end)
+
+            sat.MouseButton1Down:Connect(function()
+                dragging_sat = true  
+            end)
+
+            uis.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    dragging_sat = false
+                    dragging_hue = false
+                    dragging_alpha = false 
+                end
+            end)
+
+            uis.InputChanged:Connect(function(input)
+                if (dragging_sat or dragging_hue or dragging_alpha) and input.UserInputType == Enum.UserInputType.MouseMovement then
+                    cfg.update_color() 
+                end
+            end)	
+
+            cfg.set(cfg.color, cfg.alpha)
+
+            self.previous_holder = parent
+
+            library.config_flags[cfg.flag] = cfg.set
+            
+            return self 
         end
 
-        local feature = Listening
+        function library:keybind(options)
+            local parent = self.right_holder
 
-        Binds[feature].Key = newKey
+            local cfg = {
+                flag = options.flag or "SET ME A FLAG NOWWW!!!!",
+                callback = options.callback or function() end,
+                open = false,
+                binding = nil, 
+                name = options.name or nil, 
+                ignore_key = options.ignore or false, 
 
-        Held[feature] = nil
+                key = options.key or nil, 
+                mode = options.mode or "toggle",
+                active = options.default or false, 
 
-        Listening = nil
+                hold_instances = {},
+            }
 
-        Refresh()
+            flags[cfg.flag] = {} 
+            
+            local KEYBIND_ELEMENT;
+            if cfg.name then 
+                KEYBIND_ELEMENT = library:create("TextLabel", {
+                    Parent = library.keybind_list,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = Color3.fromRGB(180, 180, 180),
+                    BorderColor3 = Color3.fromRGB(0, 0, 0),
+                    Text = "[ Hold ]  Fly - X",
+                    Size = UDim2.new(1, -5, 0, 18),
+                    Visible = false, 
+                    Position = UDim2.new(0, 5, 0, -1),
+                    BorderSizePixel = 0,
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextSize = 12,
+                    BackgroundColor3 = themes.preset.text
+                }, "text")
+            end 
 
-        Notify(
-            FeatureNames[feature]
-                .. " [" .. KeyName(newKey) .. "]"
-        )
+            local element_outline = library:create("TextButton", {
+                Parent = parent,
+                Name = "",
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "", 
+                Size = dim2(0, 24, 0, 14),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38)
+            })library:apply_theme(element_outline, "outline", "BackgroundColor3") 
+            
+            local inline = library:create("Frame", {
+                Parent = element_outline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })library:apply_theme(inline, "inline", "BackgroundColor3") 
+            
+            local handler = library:create("Frame", {
+                Parent = inline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = handler,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+            })library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            local key_text = library:create("TextLabel", {
+                Parent = handler,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "b",
+                Size = dim2(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Position = dim2(0, 0, 0, -2),
+                BorderSizePixel = 0,
+                AutomaticSize = Enum.AutomaticSize.XY,
+                TextSize = 12,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+                
+            -- mode selector
+                local keybind_selector = library:create("Frame", {
+                    Parent = sgui,
+                    Name = "",
+                    Position = dim2(0, element_outline.AbsolutePosition.X + 1, 0, element_outline.AbsolutePosition.Y + 17),
+                    BorderColor3 = rgb(255, 255, 255),
+                    BorderSizePixel = 2,
+                    Visible = false, 
+                    AutomaticSize = Enum.AutomaticSize.XY,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIListLayout", {
+                    Parent = keybind_selector,
+                    Name = "",
+                    SortOrder = Enum.SortOrder.LayoutOrder,
+                    HorizontalFlex = Enum.UIFlexAlignment.Fill,
+                    Padding = dim(0, 2)
+                })
+                
+                local hold_button = library:create("TextButton", {
+                    Parent = keybind_selector,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "hold",
+                    BackgroundTransparency = 1,
+                    AutomaticSize = Enum.AutomaticSize.XY,
+                    BorderSizePixel = 0,
+                    ZIndex = 2,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIStroke", {
+                    Parent = hold_button,
+                    Name = "",
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+                
+                library:create("UIPadding", {
+                    Parent = keybind_selector,
+                    Name = "",
+                    PaddingTop = dim(0, 3),
+                    PaddingBottom = dim(0, 5),
+                    PaddingRight = dim(0, 5),
+                    PaddingLeft = dim(0, 5)
+                })
+                
+                local toggle_button = library:create("TextButton", {
+                    Parent = keybind_selector,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "toggle",
+                    BackgroundTransparency = 1,
+                    AutomaticSize = Enum.AutomaticSize.XY,
+                    BorderSizePixel = 0,
+                    ZIndex = 2,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIStroke", {
+                    Parent = toggle_button,
+                    Name = "",
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+                
+                local always_button = library:create("TextButton", {
+                    Parent = keybind_selector,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "always",
+                    BackgroundTransparency = 1,
+                    AutomaticSize = Enum.AutomaticSize.XY,
+                    BorderSizePixel = 0,
+                    ZIndex = 2,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIStroke", {
+                    Parent = always_button,
+                    Name = "",
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = keybind_selector,
+                    Name = "",
+                    Rotation = 90,
+                    Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+                })
+                
+                local UIStroke = library:create("UIStroke", {
+                    Parent = keybind_selector,
+                    Name = "",
+                    Color = rgb(60, 55, 75),
+                    LineJoinMode = Enum.LineJoinMode.Miter,
+                    ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                })
+            -- 
 
-        return
-    end
+            -- init 
+                element_outline:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+                    keybind_selector.Position = dim2(0, element_outline.AbsolutePosition.X + 1, 0, element_outline.AbsolutePosition.Y + 17)
+                end)
 
-    if input.KeyCode == Enum.KeyCode.Escape then
-        Picker.Visible = false
-        BindMenu.Visible = false
+                function cfg.set_visible(bool)
+                    keybind_selector.Visible = bool
 
-        return
-    end
+                    if bool then 
+                        if library.current_element_open and library.current_element_open ~= cfg then 
+                            library.current_element_open.set_visible(false)
+                            library.current_element_open.open = false 
+                        end
 
-    if processed then
-        return
-    end
+                        library.current_element_open = cfg 
+                    end
+                end 
 
-    local key = ReadKey(input)
+                function cfg.set_mode(mode) 
+                    cfg.mode = mode 
 
-    if not key then
-        return
-    end
+                    if mode == "always" then
+                        cfg.set(true)
+                    elseif mode == "hold" then
+                        cfg.set(false)
+                    end
 
-    for feature, bind in pairs(Binds) do
-        if bind.Key ~= key then
-            continue
-        end
+                    flags[cfg.flag]["mode"] = mode
+                end 
 
-        if bind.Mode == "toggle" then
-            SetFeature(
-                feature,
-                not S[feature]
-            )
+                function cfg.set(input)
+                    if type(input) == "boolean" then 
+                        local __cached = input 
 
-        elseif bind.Mode == "hold" then
-            Held[feature] = key
+                        if cfg.mode == "always" then 
+                            __cached = true 
+                        end 
 
-            SetFeature(feature, true)
+                        cfg.active = __cached 
+                        flags[cfg.flag]["active"] = __cached 
+                        cfg.callback(__cached)
+                    elseif tostring(input):find("Enum") then 
+                        input = input.Name == "Escape" and "..." or input
 
-        elseif bind.Mode == "always" then
-            SetFeature(feature, true)
-        end
-    end
-end)
+                        cfg.key = input or "..."	
 
-Connect(UIS.InputEnded, function(input)
-    local key = ReadKey(input)
+                        local _text = keys[cfg.key] or tostring(cfg.key):gsub("Enum.", "")
+                        local _text2 = (tostring(_text):gsub("KeyCode.", ""):gsub("UserInputType.", "")) or "..."
+                        cfg.key_name = _text2
 
-    if not key then
-        return
-    end
+                        flags[cfg.flag]["mode"] = cfg.mode 
+                        flags[cfg.flag]["key"] = cfg.key 
 
-    local changed = false
+                        key_text.Text = string.lower(_text2)
 
-    for feature, heldKey in pairs(Held) do
-        if heldKey == key then
-            Held[feature] = nil
+                        cfg.callback(cfg.active or false)
+                    elseif table.find({"toggle", "hold", "always"}, input) then 
+                        cfg.set_mode(input)
 
-            if Binds[feature].Mode == "hold" then
-                S[feature] = false
+                        if input == "always" then 
+                            cfg.active = true 
+                        end 
 
-                changed = true
+                        cfg.callback(cfg.active or false)
+                    elseif type(input) == "table" then 
+                        input.key = type(input.key) == "string" and input.key ~= "..." and library:convert_enum(input.key) or input.key
+
+                        input.key = input.key == Enum.KeyCode.Escape and "..." or input.key
+                        cfg.key = input.key or "..."
+                        
+                        cfg.mode = input.mode or "toggle"
+
+                        if input.active then
+                            cfg.active = input.active
+                        end
+
+                        local text = tostring(cfg.key) ~= "Enums" and (keys[cfg.key] or tostring(cfg.key):gsub("Enum.", "")) or nil
+                        local __text = text and (tostring(text):gsub("KeyCode.", ""):gsub("UserInputType.", ""))
+                        
+                        key_text.Text = string.lower(__text) or "..."
+                        cfg.key_name = __text
+                    end 
+
+                    flags[cfg.flag] = {
+                        mode = cfg.mode,
+                        key = cfg.key, 
+                        active = cfg.active
+                    }
+                    
+                    if cfg.name then 
+                        KEYBIND_ELEMENT.Visible = cfg.active
+                    end 
+
+                    local text = tostring(cfg.key) ~= "Enums" and (keys[cfg.key] or tostring(cfg.key):gsub("Enum.", "")) or nil
+                    local __text = text and (tostring(text):gsub("KeyCode.", ""):gsub("UserInputType.", ""))
+
+                    if cfg.name then 
+                        KEYBIND_ELEMENT.Text = "[ " .. string.upper(string.sub(cfg.mode, 1, 1)) .. string.sub(cfg.mode, 2) .. " ] " .. cfg.name .. " - " .. __text
+                    end 
+                end
+
+                hold_button.MouseButton1Click:Connect(function()
+                    cfg.set_mode("hold") 
+                    cfg.set_visible(false)
+                    cfg.open = false 
+                end) 
+
+                toggle_button.MouseButton1Click:Connect(function()
+                    cfg.set_mode("toggle") 
+                    cfg.set_visible(false)
+                    cfg.open = false 
+                end) 
+
+                always_button.MouseButton1Click:Connect(function()
+                    cfg.set_mode("always") 
+                    cfg.set_visible(false)
+                    cfg.open = false 
+                end) 
+
+                element_outline.MouseButton2Click:Connect(function()
+                    cfg.open = not cfg.open 
+
+                    cfg.set_visible(cfg.open)
+                end)
+
+                element_outline.MouseButton1Down:Connect(function()
+                    task.wait()
+                    key_text.Text = "..."	
+
+                    cfg.binding = library:connection(uis.InputBegan, function(keycode, game_event)  
+                        cfg.set(keycode.KeyCode)
+                        
+                        cfg.binding:Disconnect() 
+                        cfg.binding = nil
+                    end)
+                end)
+
+                library:connection(uis.InputBegan, function(input, game_event) 
+                    if not game_event then 
+                        if input.KeyCode == cfg.key then 
+                            if cfg.mode == "toggle" then 
+                                cfg.active = not cfg.active
+                                cfg.set(cfg.active)
+                            elseif cfg.mode == "hold" then 
+                                cfg.set(true)
+                            end
+                        end
+                    end
+                end)
+
+                library:connection(uis.InputEnded, function(input, game_event) 
+                    if game_event then 
+                        return 
+                    end 
+
+                    local selected_key = input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode or input.UserInputType
+        
+                    if selected_key == cfg.key then
+                        if cfg.mode == "hold" then 
+                            cfg.set(false)
+                        end
+                    end
+                end)
+        
+                cfg.set({mode = cfg.mode, active = cfg.active, key = cfg.key})
+        
+                library.config_flags[cfg.flag] = cfg.set
+            -- 
+            
+            self.previous_holder = parent
+
+            library.config_flags[cfg.flag] = cfg.set
+
+            return self 
+        end 
+
+        function library:dropdown(options) 
+            local parent = self.holder 
+
+            local cfg = {
+                name = options.name or nil,
+                flag = options.flag or tostring(math.random(1,9999999)),
+
+                items = options.items or {"1", "2", "3"},
+                callback = options.callback or function() end,
+                multi = options.multi or false, 
+
+                previous_holder = self, 
+                open = false, 
+                option_instances = {}, 
+                multi_items = {}, 
+                scrolling = options.scrolling or false, 
+
+                previous_holder = self
+            }
+            cfg.default = options.default or (cfg.multi and {cfg.items[1]}) or cfg.items[1] or nil
+
+            -- dropdown elements
+                local dropdown = library:create("TextLabel", {
+                    Parent = parent,
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "",
+                    Name = "dropdown",
+                    ZIndex = 2,
+                    Size = dim2(1, -8, 0, 12),
+                    BorderSizePixel = 0,
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextYAlignment = Enum.TextYAlignment.Top,
+                    TextSize = 11,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+
+                local main_text      
+                if cfg.name then 
+                    local left_components = library:create("Frame", {
+                        Parent = dropdown,
+                        Name = "left_components",
+                        BackgroundTransparency = 1,
+                        Position = dim2(0, 2, 0, -1),
+                        BorderColor3 = rgb(0, 0, 0),
+                        Size = dim2(0, 0, 0, 14),
+                        BorderSizePixel = 0,
+                        BackgroundColor3 = rgb(255, 255, 255)
+                    })
+
+                    main_text = library:create("TextLabel", {
+                        Parent = left_components,
+                        FontFace = library.font,
+                        TextColor3 = rgb(180, 180, 180),
+                        BorderColor3 = rgb(0, 0, 0),
+                        Text = cfg.name,
+                        Name = "text",
+                        BackgroundTransparency = 1,
+                        Size = dim2(0, 0, 1, -1),
+                        BorderSizePixel = 0,
+                        AutomaticSize = Enum.AutomaticSize.X,
+                        TextSize = 12,
+                        BackgroundColor3 = rgb(255, 255, 255)
+                    })
+                    
+                    library:create("UIStroke", {
+                        Parent = main_text,
+                        LineJoinMode = Enum.LineJoinMode.Miter
+                    })
+                    
+                    library:create("UIListLayout", {
+                        Parent = left_components,
+                        Padding = dim(0, 5),
+                        Name = "_",
+                        FillDirection = Enum.FillDirection.Horizontal
+                    })
+
+                    local right_components = library:create("Frame", {
+                        Parent = dropdown,
+                        Name = "right_components",
+                        Position = dim2(1, -1, 0, 1),
+                        BorderColor3 = rgb(0, 0, 0),
+                        Size = dim2(0, 0, 0, 12),
+                        BorderSizePixel = 0,
+                        BackgroundColor3 = rgb(255, 255, 255)
+                    })
+                    cfg["right_holder"] = right_components
+        
+                    local list = library:create("UIListLayout", {
+                        Parent = right_components,
+                        VerticalAlignment = Enum.VerticalAlignment.Center,
+                        FillDirection = Enum.FillDirection.Horizontal,
+                        HorizontalAlignment = Enum.HorizontalAlignment.Right,
+                        Padding = dim(0, 4),
+                        Name = "list",
+                        SortOrder = Enum.SortOrder.LayoutOrder
+                    })
+
+                    self.previous_holder = left_components
+                    self.right_holder = right_components
+                end 
+
+                local bottom_components = library:create("Frame", {
+                    Parent = dropdown,
+                    Name = "bottom_components",
+                    Position = dim2(0, 0, 0, cfg.name and 15 or 0),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 26, 0, 0),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local dropdown = library:create("TextButton", {
+                    Parent = bottom_components,
+                    Name = "dropdown",
+                    Position = dim2(0, 0, 0, 2),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -27, 1, 18),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38),
+                    Text = "",
+                    AutoButtonColor = false, 
+                })library:apply_theme(dropdown, "outline", "BackgroundColor3") 
+                
+                local inline = library:create("Frame", {
+                    Parent = dropdown,
+                    Name = "inline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(inline, "inline", "BackgroundColor3") 
+                
+                local background = library:create("Frame", {
+                    Parent = inline,
+                    Name = "background",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = themes.preset.accent
+                })library:apply_theme(background, "accent", "BackgroundColor3") 
+                
+                local contrast = library:create("Frame", {
+                    Parent = background,
+                    Name = "contrast",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, 0),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+
+                local plus = library:create("TextLabel", {
+                    Parent = contrast,
+                    TextWrapped = true,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "+",
+                    Name = "plus",
+                    Size = dim2(1, -4, 1, 0),
+                    Position = dim2(0, 0, 0, -1),
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Right,
+                    FontFace = library.font,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIStroke", {
+                    Parent = plus,
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+                
+                local text = library:create("TextLabel", {
+                    Parent = contrast,
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "aa",
+                    Name = "text",
+                    Size = dim2(1, -4, 1, 0),
+                    Position = dim2(0, 4, 0, -1),
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    BorderSizePixel = 0,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIStroke", {
+                    Parent = text,
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = contrast,
+                    Rotation = 90,
+                    Color = rgbseq{
+                        rgbkey(0, rgb(41, 41, 55)),
+                        rgbkey(1, rgb(35, 35, 47))
+                    }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Rotation = 90,
+                    Color = rgbseq{
+                        rgbkey(0, rgb(255, 255, 255)),
+                        rgbkey(1, rgb(167, 167, 167))
+                    }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                library:create("UIListLayout", {
+                    Parent = bottom_components,
+                    Padding = dim(0, 10),
+                    Name = "_",
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })     
+            --
+
+            -- dropdown holder
+                local dropdown_holder = library:create("Frame", {
+                    Parent = sgui,
+                    BorderColor3 = rgb(0, 0, 0),
+                    Name = "dropdown_holder",
+                    BackgroundTransparency = 1,
+                    Position = dim2(0, dropdown.AbsolutePosition.X + 1, 0, dropdown.AbsolutePosition.Y + 22),
+                    Size = dim2(0, dropdown.AbsoluteSize.X, 0, cfg.scrolling and 180 or 0),
+                    BorderSizePixel = 0,
+                    AutomaticSize = cfg.scrolling and Enum.AutomaticSize.None or Enum.AutomaticSize.Y,
+                    BackgroundColor3 = rgb(32, 32, 38),
+                    Visible = false
+                })
+                
+                local inline = library:create("Frame", {
+                    Parent = dropdown_holder,
+                    Size = dim2(1, -2, 1, 2),
+                    Name = "inline",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    ZIndex = 2,
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(inline, "inline", "BackgroundColor3") 
+                
+                local background; 
+                if not cfg.scrolling then 
+                    background = library:create("Frame", {
+                        Parent = inline,
+                        BorderColor3 = rgb(0, 0, 0),
+                        Name = "background",
+                        BackgroundTransparency = 1,
+                        Position = dim2(0, 1, 0, 1),
+                        Size = dim2(1, -2, 1, 1),
+                        ZIndex = 2,
+                        BorderSizePixel = 0,
+                        BackgroundColor3 = themes.preset.accent
+                    })
+                    library:apply_theme(background, "accent", "BackgroundColor3") 
+                else 
+                    background = library:create("ScrollingFrame", {
+                        Parent = inline,
+                        BorderColor3 = rgb(0, 0, 0),
+                        Name = "background",
+                        BackgroundTransparency = 1,
+                        Position = dim2(0, 1, 0, 1),
+                        Size = dim2(1, -2, 1, 1),
+                        ZIndex = 2,
+                        BorderSizePixel = 0,
+                        BackgroundColor3 = themes.preset.accent,
+                        CanvasSize = dim2(0, 0, 0, 0),
+                        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                        ScrollBarThickness = 2,
+                        ScrollBarImageColor3 = themes.preset.accent
+                    })
+                    library:apply_theme(background, "accent", "BackgroundColor3") 
+                end 
+                
+                local contrast = library:create("Frame", {
+                    Parent = background,
+                    Name = "contrast",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, -3),
+                    BorderSizePixel = 0,
+                    ZIndex = 2, 
+                    BackgroundColor3 = rgb(255, 255, 255),
+                    AutomaticSize = cfg.scrolling and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
+                }); 
+
+                library:create("UIPadding", {
+                    Parent = contrast,
+                    PaddingTop = dim(0, 2),
+                    PaddingBottom = dim(0, 2),
+                    PaddingRight = dim(0, 0),
+                    PaddingLeft = dim(0, 4)
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = contrast,
+                    Rotation = 90,
+                    Color = rgbseq{
+                        rgbkey(0, rgb(41, 41, 55)),
+                        rgbkey(1, rgb(35, 35, 47))
+                    }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+            
+                library:create("UIListLayout", {
+                    Parent = contrast,
+                    Padding = dim(0, 5),
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Rotation = 90,
+                    Color = rgbseq{
+                        rgbkey(0, rgb(255, 255, 255)),
+                        rgbkey(1, rgb(167, 167, 167))
+                    }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local stroke = library:create("UIStroke", {
+                    Parent = inline,
+                    Color = rgb(32, 32, 38),
+                    LineJoinMode = Enum.LineJoinMode.Miter
+                })library:apply_theme(stroke, "outline", "Color") 
+
+                dropdown:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                    dropdown_holder.Size = dim2(0, dropdown.AbsoluteSize.X, 0, 0)
+                end)
+
+                dropdown:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+                    dropdown_holder.Position = dim2(0, dropdown.AbsolutePosition.X + 1, 0, dropdown.AbsolutePosition.Y + 22)
+                end)
+            -- 
+            
+            function cfg.set_visible(bool) 
+                dropdown_holder.Visible = bool
+
+                plus.Text = bool and "-" or "+"
+                plus.TextSize = bool and 12 or 8
+
+                if bool then 
+                    if library.current_element_open and library.current_element_open ~= cfg then 
+                        library.current_element_open.set_visible(false)
+                        library.current_element_open.open = false 
+                    end
+
+                    library.current_element_open = cfg 
+                end
             end
-        end
-    end
 
-    if changed then
-        Refresh()
-    end
-end)
+            function cfg.set(value) 
+                local selected = {}
 
-Connect(UIS.WindowFocusReleased, function()
-    ActiveDrag = nil
+                local is_table = type(value) == "table"
 
-    for feature in pairs(Held) do
-        if Binds[feature].Mode == "hold" then
-            S[feature] = false
-        end
-    end
+                for _,v in next, cfg.option_instances do 
+                    if v.Text == value or (is_table and table.find(value, v.Text)) then 
+                        table.insert(selected, v.Text)
+                        cfg.multi_items = selected
+                        v.TextColor3 = themes.preset.accent
+                    else 
+                        v.TextColor3 = themes.preset.text
+                    end
 
-    table.clear(Held)
+                end
 
-    Refresh()
-end)
+                text.Text = is_table and table.concat(selected, ", ") or selected[1] or "nun"
+                flags[cfg.flag] = is_table and selected or selected[1]
+                cfg.callback(flags[cfg.flag]) 
+            end
 
---==================================================
--- INITIALIZATION
---==================================================
+            function cfg:refresh_options(refreshed_list) 
+                for _, v in next, cfg.option_instances do 
+                    v:Destroy() 
+                end
 
-SelectTab("visuals")
+                cfg.option_instances = {} 
 
-SetRig("R15")
+                for i,v in next, refreshed_list do 
+                    local TextButton = library:create("TextButton", {
+                        Parent = contrast,
+                        FontFace = library.font,
+                        TextColor3 = themes.preset.text,
+                        BorderColor3 = rgb(0, 0, 0),
+                        Size = dim2(1, 0, 0, 0),
+                        BackgroundTransparency = 1,
+                        BorderSizePixel = 0,
+                        TextWrapped = true,
+                        AutomaticSize = Enum.AutomaticSize.Y,
+                        TextSize = 12,
+                        TextXAlignment = Enum.TextXAlignment.Left,
+                        ZIndex = 2, 
+                        Text = v,
+                        BackgroundColor3 = rgb(255, 255, 255)
+                    })library:apply_theme(TextButton, "accent", "TextColor3") 
+                    
+                    library:create("UIStroke", {
+                        Parent = TextButton,
+                        LineJoinMode = Enum.LineJoinMode.Miter
+                    })
 
-Refresh()
+                    table.insert(cfg.option_instances, TextButton)
 
-print("[AstraHook] Interface loaded")
+                    TextButton.MouseButton1Down:Connect(function()
+                        if cfg.multi then 
+                            local selected_index = table.find(cfg.multi_items, TextButton.Text)
+
+                            if selected_index then 
+                                table.remove(cfg.multi_items, selected_index)
+                            else
+                                table.insert(cfg.multi_items, TextButton.Text)
+                            end
+
+                            cfg.set(cfg.multi_items) 				
+                        else 
+                            cfg.set_visible(false)
+                            cfg.open = false 
+
+                            cfg.set(TextButton.Text)
+                        end
+                    end)
+                end
+            end
+
+            dropdown.MouseButton1Click:Connect(function()
+                cfg.open = not cfg.open 
+
+                cfg.set_visible(cfg.open)
+            end)
+
+            cfg:refresh_options(cfg.items) 
+
+            cfg.set(cfg.default)
+
+            library.config_flags[cfg.flag] = cfg.set
+
+            return self
+        end 
+
+        function library:list(options)
+            local cfg = {
+                callback = options and options.callback or function() end, 
+
+                scale = options.size or 100, 
+                items = options.items or {"1", "2", "3"}, 
+                -- order = options.order or 1, 
+                placeholdertext = options.placeholder or options.placeholdertext or "search here...",
+
+                option_instances = {}, 
+                current_instance = nil, 
+                flag = options.flag or "SET A FLAG U NIGGER", 
+
+                previous_holder = self
+            } 
+
+            local list_holder = library:create("TextLabel", {
+                Parent = self.holder,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "",
+                ZIndex = 2,
+                Size = dim2(1, -8, 0, 12),
+                BorderSizePixel = 0,
+                BackgroundTransparency = 1,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                AutomaticSize = Enum.AutomaticSize.Y,
+                TextYAlignment = Enum.TextYAlignment.Top,
+                TextSize = 11,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIPadding = library:create("UIPadding", {
+                Parent = list_holder,
+                Name = "",
+                PaddingLeft = dim(0, 1)
+            })
+            
+            local UIStroke = library:create("UIStroke", {
+                Parent = list_holder,
+                Name = ""
+            })
+            
+            local bottom_components = library:create("Frame", {
+                Parent = list_holder,
+                Name = "",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 26, 0, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            library:create("UIListLayout", {
+                Parent = bottom_components,
+                Name = "",
+                Padding = dim(0, 10),
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+            
+            local list = library:create("Frame", {
+                Parent = bottom_components,
+                Name = "",
+                Position = dim2(0, 0, 0, 2),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -27, 1, 232),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38)
+            })library:apply_theme(main_holder, "outline", "BackgroundColor3") 
+            
+            local inline = library:create("Frame", {
+                Parent = list,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })library:apply_theme(inline, "inline", "BackgroundColor3") 
+            
+            local background = library:create("Frame", {
+                Parent = inline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })library:apply_theme(background, "accent", "BackgroundColor3") 
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = background,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(255, 255, 255)),
+                rgbkey(1, rgb(167, 167, 167))
+            }
+            })library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            local contrast = library:create("Frame", {
+                Parent = background,
+                Name = "",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = contrast,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(41, 41, 55)),
+                rgbkey(1, rgb(35, 35, 47))
+            }
+            })library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            local ScrollingFrame = library:create("ScrollingFrame", {
+                Parent = contrast,
+                Name = "",
+                ScrollBarImageColor3 = themes.preset.accent,
+                Active = true,
+                AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                ScrollBarThickness = 3,
+                BackgroundTransparency = 1,
+                Size = dim2(1, 0, 1, 0),
+                BackgroundColor3 = rgb(255, 255, 255),
+                BorderColor3 = rgb(0, 0, 0),
+                BorderSizePixel = 0,
+                CanvasSize = dim2(0, 0, 0, 0)
+            })library:apply_theme(ScrollingFrame, "accent", "ScrollBarImageColor3") 
+            
+            local UIPadding = library:create("UIPadding", {
+                Parent = ScrollingFrame,
+                Name = "",
+                PaddingBottom = dim(0, 4),
+                PaddingTop = dim(0, 4)
+            })
+            
+            local UIListLayout = library:create("UIListLayout", {
+                Parent = ScrollingFrame,
+                Name = "",
+                Padding = dim(0, 4),
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+
+            function cfg.render_option(text) 
+                local TextButton = library:create("TextButton", {
+                    Parent = ScrollingFrame,
+                    Name = "",
+                    Text = tostring(text),
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    BackgroundTransparency = 1,
+                    Size = dim2(1, 0, 0, 0),
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local UIStroke = library:create("UIStroke", {
+                    Parent = TextButton,
+                    Name = ""
+                })
+
+                return TextButton 
+            end 
+
+            function cfg.refresh_options(options) 
+                if type(options) == "function" then return end 
+                for _, v in next, cfg.option_instances do 
+                    v:Destroy() 
+                end 
+
+                for _, option in next, options do 
+                    local button = cfg.render_option(option) 
+
+                    table.insert(cfg.option_instances, button)
+
+                    button.MouseButton1Click:Connect(function()
+                        if cfg.current_instance and cfg.current_instance ~= button then 
+                            cfg.current_instance.TextColor3 = themes.preset.text 
+                        end 
+
+                        cfg.current_instance = button 
+                        button.TextColor3 = themes.preset.accent 
+
+                        flags[cfg.flag] = button.text
+                        
+                        cfg.callback(button.text)
+                    end)
+                end 
+            end     
+
+            function cfg.filter_options(text)
+                for _, v in next, cfg.option_instances do 
+                    if string.find(v.Text, text) then 
+                        v.Visible = true 
+                    else 
+                        v.Visible = false
+                    end
+                end
+            end 
+
+            cfg.refresh_options(cfg.items) 
+            
+            return self, cfg
+        end 
+
+        function library:textbox(options)
+            local cfg = {
+                placeholder = options.placeholder or options.placeholdertext or options.holder or options.holdertext or "type here...",
+                default = options.default,
+                flag = options.flag or "SET ME NIGGA",
+                callback = options.callback or function() end 
+            }
+
+            local textbox_holder = library:create("TextLabel", {
+                Parent = self.holder,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "",
+                ZIndex = 2,
+                Size = dim2(1, -8, 0, 12),
+                BorderSizePixel = 0,
+                BackgroundTransparency = 1,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                AutomaticSize = Enum.AutomaticSize.Y,
+                TextYAlignment = Enum.TextYAlignment.Top,
+                TextSize = 11,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            library:create("UIPadding", {
+                Parent = textbox_holder,
+                Name = "",
+                PaddingLeft = dim(0, 1)
+            })
+            
+            library:create("UIStroke", {
+                Parent = textbox_holder,
+                Name = ""
+            })
+            
+            local button = library:create("Frame", {
+                Parent = textbox_holder,
+                Name = "",
+                Position = dim2(0, 0, 0, 2),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -27, 0, 18),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38)
+            })
+            
+            library:apply_theme(button, "outline", "BackgroundColor3") 
+            
+            local inline = library:create("Frame", {
+                Parent = button,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })
+            
+            library:apply_theme(inline, "inline", "BackgroundColor3") 
+            
+            local background = library:create("Frame", {
+                Parent = inline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })
+            
+            library:apply_theme(background, "accent", "BackgroundColor3") 
+            
+            local TextBox = library:create("TextBox", {
+                Parent = background,
+                Name = "",
+                CursorPosition = -1,
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                ZIndex = 2,
+                Text = "", 
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                TextWrapped = true,
+                BackgroundTransparency = 1,
+                TextTruncate = Enum.TextTruncate.SplitWord,
+                PlaceholderText = "Type here...",
+                ClearTextOnFocus = false,
+                TextSize = 12,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            library:create("UIStroke", {
+                Parent = TextBox,
+                Name = ""
+            })
+            
+            local TextButton = library:create("TextButton", {
+                Parent = background,
+                Name = "",
+                FontFace = Font.new("rbxasset://fonts/families/SourceSansPro.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal),
+                TextColor3 = rgb(0, 0, 0),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "",
+                AutoButtonColor = false,
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                TextSize = 14,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = TextButton,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(41, 41, 55)),
+                rgbkey(1, rgb(35, 35, 47))
+            }
+            })
+            
+            library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            library:create("UIListLayout", {
+                Parent = textbox_holder,
+                Name = "",
+                FillDirection = Enum.FillDirection.Horizontal,
+                HorizontalFlex = Enum.UIFlexAlignment.Fill,
+                Padding = dim(0, 4),
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+            
+            TextBox:GetPropertyChangedSignal("Text"):Connect(function()
+                flags[cfg.flag] = TextBox.text
+                cfg.callback(TextBox.text)
+            end)
+
+            function cfg.set(text) 
+                flags[cfg.flag] = text
+                TextBox.Text = text
+                cfg.callback(text)
+            end 
+
+            if cfg.default then 
+                cfg.set(cfg.default) 
+            end 
+
+            library.config_flags[cfg.flag] = cfg.set
+
+            return self 
+        end 
+
+        function library:button_holder(options) 
+            local button_holder = library:create("TextLabel", {
+                Parent = self.holder,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "",
+                ZIndex = 2,
+                Size = dim2(1, -8, 0, 12),
+                BorderSizePixel = 0,
+                BackgroundTransparency = 1,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                AutomaticSize = Enum.AutomaticSize.Y,
+                TextYAlignment = Enum.TextYAlignment.Top,
+                TextSize = 11,
+                BackgroundColor3 = rgb(255, 255, 255), 
+            })
+
+            self.current_holder = button_holder
+            
+            library:create("UIStroke", {
+                Parent = button_holder,
+                Name = ""
+            })
+            
+            library:create("UIListLayout", {
+                Parent = button_holder,
+                Name = "",
+                FillDirection = Enum.FillDirection.Horizontal,
+                HorizontalFlex = Enum.UIFlexAlignment.Fill,
+                Padding = dim(0, 4),
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+        
+            return self
+        end 
+
+        function library:button(options)
+            local cfg = {
+                callback = options.callback or function() end, 
+                name = options.text or options.name or "Button",
+            }   
+
+            local button = library:create("TextButton", {
+                Parent = self.current_holder,
+                Name = "",
+                Position = dim2(0, 0, 0, 2),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -27, 0, 18),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(32, 32, 38),
+                Text = ""
+            })
+            
+            library:apply_theme(button, "outline", "BackgroundColor3") 
+            
+            local inline = library:create("Frame", {
+                Parent = button,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(60, 55, 75)
+            })
+            
+            library:apply_theme(inline, "inline", "BackgroundColor3") 
+            
+            local background = library:create("Frame", {
+                Parent = inline,
+                Name = "",
+                Position = dim2(0, 1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, -2, 1, -2),
+                BorderSizePixel = 0,
+                BackgroundColor3 = themes.preset.accent
+            })
+            
+            library:apply_theme(background, "accent", "BackgroundColor3") 
+            
+            local _UIGradient = library:create("UIGradient", {
+                Parent = background,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(255, 255, 255)),
+                rgbkey(1, rgb(167, 167, 167))
+            }
+            })
+            
+            library:apply_theme(_UIGradient, "contrast", "Color") 
+            
+            local contrast = library:create("Frame", {
+                Parent = background,
+                Name = "",
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(1, 0, 1, 0),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIGradient = library:create("UIGradient", {
+                Parent = contrast,
+                Name = "",
+                Rotation = 90,
+                Color = rgbseq{
+                rgbkey(0, rgb(41, 41, 55)),
+                rgbkey(1, rgb(35, 35, 47))
+            }
+            })
+            
+            library:apply_theme(UIGradient, "contrast", "Color") 
+            
+            local text = library:create("TextLabel", {
+                Parent = contrast,
+                Name = "",
+                TextWrapped = true,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = cfg.name,
+                Size = dim2(1, -4, 1, 0),
+                Position = dim2(0, 4, 0, -1),
+                BackgroundTransparency = 1,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+                BorderSizePixel = 0,
+                FontFace = library.font,
+                TextSize = 12,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIStroke = library:create("UIStroke", {
+                Parent = text,
+                Name = "",
+                LineJoinMode = Enum.LineJoinMode.Miter
+            })
+
+            button.MouseButton1Click:Connect(function()
+                cfg.callback() 
+            end)
+
+            return self
+        end 
+
+        function library:label(options)
+            local cfg = {name = options.text or options.name or "Label", previous_holder = self}
+
+            local dropdown = library:create("TextLabel", {
+                Parent = self.holder,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = "",
+                ZIndex = 2,
+                Size = dim2(1, -8, 0, 12),
+                BorderSizePixel = 0,
+                BackgroundTransparency = 1,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                AutomaticSize = Enum.AutomaticSize.Y,
+                TextYAlignment = Enum.TextYAlignment.Top,
+                TextSize = 11,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local UIStroke = library:create("UIStroke", {
+                Parent = dropdown,
+                Name = ""
+            })
+            
+            local left_components = library:create("Frame", {
+                Parent = dropdown,
+                Name = "",
+                BackgroundTransparency = 1,
+                Position = dim2(0, 2, 0, -1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(0, 0, 0, 14),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+            
+            local TextLabel = library:create("TextLabel", {
+                Parent = left_components,
+                Name = "",
+                FontFace = library.font,
+                TextColor3 = rgb(180, 180, 180),
+                BorderColor3 = rgb(0, 0, 0),
+                Text = cfg.name,
+                BackgroundTransparency = 1,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                BorderSizePixel = 0,
+                AutomaticSize = Enum.AutomaticSize.Y,
+                TextSize = 12,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+
+            local right_components = library:create("Frame", {
+                Parent = dropdown,
+                Name = "right_components",
+                Position = dim2(1, -1, 0, 1),
+                BorderColor3 = rgb(0, 0, 0),
+                Size = dim2(0, 0, 0, 12),
+                BorderSizePixel = 0,
+                BackgroundColor3 = rgb(255, 255, 255)
+            })
+
+            local list = library:create("UIListLayout", {
+                Parent = right_components,
+                VerticalAlignment = Enum.VerticalAlignment.Center,
+                FillDirection = Enum.FillDirection.Horizontal,
+                HorizontalAlignment = Enum.HorizontalAlignment.Right,
+                Padding = dim(0, 4),
+                Name = "list",
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+            
+            local UIStroke = library:create("UIStroke", {
+                Parent = TextLabel,
+                Name = ""
+            })
+
+            function cfg.change_text(text) 
+                TextLabel.Text = text 
+            end 
+
+            self.previous_holder = left_components
+            self.right_holder = right_components
+            
+            return self, cfg       
+        end 
+
+        function library:playerlist(options) 
+            local cfg = {
+                players = {}, 
+                callback = options.callback or function() end, 
+                selected_player, 
+
+                labels = {
+                    name,
+                    display, 
+                    uid, 
+                }
+            }
+
+            local patterns = {
+                ["Priority"] = Color3.fromRGB(255, 255, 0),
+                ["Enemy"] = Color3.fromRGB(255, 0, 0),
+                ["Neutral"] = themes.preset.text,
+                ["Friendly"] = Color3.fromRGB(0, 255, 255)
+            }
+
+            -- elements 
+                local playerlist_holder = library:create("TextLabel", {
+                    Parent = self.holder,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "",
+                    ZIndex = 2,
+                    Size = dim2(1, -8, 0, 12),
+                    BorderSizePixel = 0,
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextYAlignment = Enum.TextYAlignment.Top,
+                    TextSize = 11,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local UIPadding = library:create("UIPadding", {
+                    Parent = playerlist_holder,
+                    Name = "",
+                    PaddingBottom = dim(0, -2),
+                    PaddingLeft = dim(0, 1)
+                })
+                
+                local UIStroke = library:create("UIStroke", {
+                    Parent = playerlist_holder,
+                    Name = ""
+                })
+                
+                local bottom_components = library:create("Frame", {
+                    Parent = playerlist_holder,
+                    Name = "",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 26, 0, 0),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                library:create("UIListLayout", {
+                    Parent = bottom_components,
+                    Name = "",
+                    Padding = dim(0, 10),
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })
+                
+                local list = library:create("Frame", {
+                    Parent = bottom_components,
+                    Name = "",
+                    Position = dim2(0, 0, 0, 2),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -27, 1, 232),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(list, "outline", "BackgroundColor3") 
+                
+                local inline = library:create("Frame", {
+                    Parent = list,
+                    Name = "",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(60, 55, 75)
+                })library:apply_theme(inline, "inline", "BackgroundColor3") 
+                
+                local background = library:create("Frame", {
+                    Parent = inline,
+                    Name = "",
+                    Position = dim2(0, 1, 0, 1),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, -2, 1, -2),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = themes.preset.accent
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = background,
+                    Name = "",
+                    Rotation = 90,
+                    Color = rgbseq{
+                    rgbkey(0, rgb(255, 255, 255)),
+                    rgbkey(1, rgb(167, 167, 167))
+                }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local contrast = library:create("Frame", {
+                    Parent = background,
+                    Name = "",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 1, 0),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local UIGradient = library:create("UIGradient", {
+                    Parent = contrast,
+                    Name = "",
+                    Rotation = 90,
+                    Color = rgbseq{
+                    rgbkey(0, rgb(41, 41, 55)),
+                    rgbkey(1, rgb(35, 35, 47))
+                }
+                })library:apply_theme(UIGradient, "contrast", "Color") 
+                
+                local ScrollingFrame = library:create("ScrollingFrame", {
+                    Parent = contrast,
+                    Name = "",
+                    ScrollBarImageColor3 = themes.preset.accent,
+                    Active = true,
+                    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                    ScrollBarThickness = 3,
+                    BackgroundTransparency = 1,
+                    Size = dim2(1, 0, 1, 0),
+                    BackgroundColor3 = rgb(255, 255, 255),
+                    BorderColor3 = rgb(0, 0, 0),
+                    BorderSizePixel = 0,
+                    CanvasSize = dim2(0, 0, 0, 0)
+                })library:apply_theme(ScrollingFrame, "accent", "ScrollBarImageColor3") 
+                
+                local UIPadding = library:create("UIPadding", {
+                    Parent = ScrollingFrame,
+                    Name = "",
+                    PaddingTop = dim(0, 4),
+                    PaddingBottom = dim(0, 4),
+                    PaddingRight = dim(0, 4),
+                    PaddingLeft = dim(0, 4)
+                })
+                
+                local UIListLayout = library:create("UIListLayout", {
+                    Parent = ScrollingFrame,
+                    Name = "",
+                    Padding = dim(0, 4),
+                    SortOrder = Enum.SortOrder.LayoutOrder
+                })
+            -- 
+
+            function cfg.create_player(player) 
+                cfg.players[tostring(player)] = {}
+                local path = cfg.players[tostring(player)]
+                
+                local TextButton = library:create("TextButton", {
+                    Parent = ScrollingFrame,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "",
+                    BackgroundTransparency = 1,
+                    Size = dim2(1, 0, 0, 0),
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+
+                path.instance = TextButton
+
+                local player_name = library:create("TextLabel", {
+                    Parent = TextButton,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = tostring(player),
+                    BorderSizePixel = 0,
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                library:apply_theme(player_name, "text", "TextColor3") 
+                library:apply_theme(player_name, "accent", "TextColor3") 
+                                
+                local TextLabel = library:create("TextLabel", {
+                    Parent = TextButton,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = tostring(players[tostring(player)].Team) or "None",
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                                
+                local Frame = library:create("Frame", {
+                    Parent = TextLabel,
+                    Name = "",
+                    Position = dim2(0, -10, 0, 0),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 1, 0, 12),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(main_holder, "outline", "BackgroundColor3") 
+                
+                local priority_text = library:create("TextLabel", {
+                    Parent = TextButton,
+                    Name = "",
+                    FontFace = library.font,
+                    TextColor3 = rgb(180, 180, 180),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Text = "Neutral",
+                    BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    BorderSizePixel = 0,
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextSize = 12,
+                    BackgroundColor3 = rgb(255, 255, 255)
+                })
+                
+                local Frame = library:create("Frame", {
+                    Parent = priority_text,
+                    Name = "",
+                    Position = dim2(0, -10, 0, 0),
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(0, 1, 0, 12),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(main_holder, "outline", "BackgroundColor3") 
+                
+                local UIListLayout = library:create("UIListLayout", {
+                    Parent = TextButton,
+                    Name = "",
+                    FillDirection = Enum.FillDirection.Horizontal,
+                    HorizontalFlex = Enum.UIFlexAlignment.Fill,
+                    SortOrder = Enum.SortOrder.LayoutOrder,
+                    VerticalFlex = Enum.UIFlexAlignment.Fill
+                })
+                
+                local UIPadding = library:create("UIPadding", {
+                    Parent = TextButton,
+                    Name = "",
+                    PaddingRight = dim(0, 2),
+                    PaddingLeft = dim(0, 2)
+                })
+
+                local line = library:create("Frame", {
+                    Parent = ScrollingFrame,
+                    Name = "",
+                    BorderColor3 = rgb(0, 0, 0),
+                    Size = dim2(1, 0, 0, 1),
+                    BorderSizePixel = 0,
+                    BackgroundColor3 = rgb(32, 32, 38)
+                })library:apply_theme(main_holder, "outline", "BackgroundColor3") 
+
+                path.line = line
+
+                function path.set_priority(text) 
+                    priority_text.Text = text
+                    priority_text.TextColor3 = patterns[text]
+                end 
+
+                TextButton.MouseButton1Click:Connect(function()
+                    if cfg.selected_player then 
+                        cfg.selected_player.TextColor3 = themes.preset.text 
+                    end     
+
+                    cfg.selected_player = player_name 
+                    player_name.TextColor3 = themes.preset.accent 
+
+                    cfg.callback(players[tostring(player)]) 
+
+                    if cfg.labels.name then 
+                        cfg.labels.name.change_text("User: " .. tostring(player))
+                        cfg.labels.display.change_text("DisplayName: " .. players[tostring(player)].DisplayName)
+                        cfg.labels.uid.change_text("User Id: " .. players[tostring(player)].UserId)
+                    end     
+                end)
+
+                return path 
+            end 
+
+            function cfg.remove_player(player) 
+                cfg.players[tostring(player)].instance:Destroy() 
+                cfg.players[tostring(player)].line:Destroy() 
+                cfg.players[tostring(player)] = nil 
+            end 
+
+            players.PlayerAdded:Connect(cfg.create_player)
+            players.PlayerRemoving:Connect(cfg.remove_player)
+            
+            for _, player in next, players:GetPlayers() do 
+                local player_object = cfg.create_player(player.Name)
+                table.insert(cfg.players, player_object)
+            end 
+
+            _, cfg.labels.name = self:label({name = "Name: ??"})
+            _, cfg.labels.display = self:label({name = "Display Name: ??"})
+            _, cfg.labels.uid = self:label({name = "User Id: ??"})
+
+            return self
+        end 
+    -- 
+-- 
+
+
+
+-- documentation 
+    local window = library:window({name = os.date('nigger - %b %d %Y'), size = dim2(0, 614, 0, 639)})
+    local watermark = library:watermark({default = os.date('nigger - %b %d %Y - %H:%M:%S')})  
+
+    local Aiming = window:tab({name = "Aiming"})
+    local Misc = window:tab({name = "Misc"})
+    local Settings = window:tab({name = "Settings"})
+
+    -- Aiming
+        local column =  Aiming:column() 
+            column:section({name = "Target Selection"})
+                :toggle({name = "Toggle With Keybind", flag = "e", callback = function(bool)
+                    print("Toggle With Keybind On/Off") -- im not making shit for this
+                end})
+                :keybind({name = "Aiming", flag = "e", callback = function(bool)
+                    bounding_box_fill.CFrame = cfr(9e9, 9e9, 9e9) -- keybind
+                end})
+                :toggle({name = "Normal Toggle", flag = "e", callback = function(bool)
+                    print("Tggole On/Off")
+                end})
+                :slider({name = "Slide", min = 0, max = 1000, default = 40, interval = 1, suffix = "ms", flag = "e", callback = function(bool)
+                    print("This Is A Slide")
+                end})
+                :dropdown({name = "Multi Dropdown", flag = "e", items = {"Juju", "Temple", "Eagle", "Unnamed"}, multi = true
+                })
+                :toggle({name = "Toggle With ColorPicker", flag = "e"})
+                :colorpicker({name = "Color Picker", flag = "e", color = Color3.fromHex("#000000"), callback = function(color, alpha) 
+                end})
+                :dropdown({name = "Dropdown", flag = "e", items = {"Hentai", "Porn", "Milfs"}, multi = false, callback = function(option) 
+                    print("Real")
+                end})
+                :textbox({name = "TextBox", flag = "e"})          
+        local column = Aiming:column()
+            column:section({name = "Section"})  
+                :toggle({name = "Toggle", flag = "e"})
+            column:section({name = "Section"})  
+                :toggle({name = "Toggle", flag = "e"})
+    -- 
+
+    -- Misc
+        local column = Misc:column()
+            column:section({name = "Combat"})
+                :toggle({name = "Speed", flag = "cframe_speed"})
+                :keybind({name = "Speed", flag = "cframe_speed_bind", mode = "toggle"})
+                :slider({name = "Amount", flag = 'speed_increments', min = 0, max = 100, default = 10, interval = 1})
+                :toggle({name = "Auto Jump", flag = "auto_jump"})
+                :toggle({name = "Fly", flag = "fly"})
+                :keybind({name = "Fly", flag = "fly_bind", mode = "toggle"})
+                :slider({name = "Amount", flag = 'fly_increments', min = 0, max = 100, default = 20, interval = 1})
+                :toggle({name = "No Slow", flag = "no_slow"})
+                :toggle({name = "No Jump Cooldown", flag = "no_jump_cooldown", callback = function(bool)
+                    lp.Character.Humanoid.UseJumpPower = not bool
+                end})
+                :toggle({name = "Auto Reload", flag = "auto_reload"})
+                :toggle({name = "Auto Shoot", flag = "auto_shoot", callback = function(bool)
+                end})
+                :slider({name = "Delay", flag = 'auto_shoot_delay', min = 0, max = 1000, default = 50, interval = 1, suffix = "ms"})
+                :toggle({name = "Auto Armor", flag = "auto_armor"})
+                :toggle({name = "Anti Void Kill", flag = "anti_void_kill", callback = function(bool)
+                    ws.FallenPartsDestroyHeight = bool and -50000 or -500
+                end})
+                -- :toggle({name = "Anti Stomp", flag = "anti_stomp"})
+                :toggle({name = "Infinite Zoom", flag = "infinite_zoom", callback = function(bool)
+                    lp.CameraMaxZoomDistance = bool and 9e9 or 30
+                end})
+    --
+
+            -- Settings
+        local column = Settings:column()
+            local section = column:section({name = "Options"})
+                local old_config = library:get_config()
+                _, config_holder = section:list({flag = "config_name_list"})
+                section:textbox({flag = "config_name_text_box"})
+                section:button_holder({})
+                section:button({name = "Create", callback = function()
+                    writefile(library.directory .. "/configs/" .. flags["config_name_text_box"] .. ".cfg", library:get_config())
+                    library:config_list_update()
+                end})
+                section:button({name = "Delete", callback = function()
+                    delfile(library.directory .. "/configs/" .. flags["config_name_list"] .. ".cfg")
+                    library:config_list_update()
+                end})
+                section:button_holder({})
+                section:button({name = "Load", callback = function()
+                    library:load_config(readfile(library.directory .. "/configs/" .. flags["config_name_list"] .. ".cfg"))
+                end})
+                section:button({name = "Save", callback = function()
+                    writefile(library.directory .. "/configs/" .. flags["config_name_text_box"] .. ".cfg", library:get_config())
+                    library:config_list_update()
+                end})
+                section:button_holder({})
+                section:button({name = "Unload Config", callback = function()
+                    library:load_config(old_config)
+                end})
+                section:button({name = "Unload Menu", callback = function()
+                    for _, gui in next, library.guis do 
+                        gui:Destroy() 
+                    end 
+
+                    for _, connection in next, library.connections do 
+                        connection:Disconnect() 
+                    end     
+
+                    for _, instance in next, milkyboy.instances do 
+                        instance:Destroy() 
+                    end 
+
+                    for _, drawing in next, milkyboy.drawings do 
+                        drawing:Remove()
+                    end 
+                end})
+        local column = Settings:column()
+            column:section({name = "Theme"})
+                :label({name = "Accent"})
+                :colorpicker({name = "Accent", color = themes.preset.accent, flag = "accent", callback = function(color, alpha)
+                    library:update_theme("accent", color)
+                end})
+                :label({name = "Contrast"})
+                :colorpicker({name = "Low", color = themes.preset.low_contrast, flag = "low_contrast", callback = function(color)
+                    if (flags["high_contrast"] and flags["low_contrast"]) then 
+                        library:update_theme("contrast", rgbseq{
+                            rgbkey(0, flags["low_contrast"].Color),
+                            rgbkey(1, flags["high_contrast"].Color)
+                        })
+                    end 
+                end})
+                :colorpicker({name = "High", color = themes.preset.high_contrast, flag = "high_contrast", callback = function(color)
+                    library:update_theme("contrast", rgbseq{
+                        rgbkey(0, flags["low_contrast"].Color),
+                        rgbkey(1, flags["high_contrast"].Color)
+                    })
+                end})
+                :label({name = "Inline"})
+                :colorpicker({name = "Inline", color = themes.preset.inline, callback = function(color, alpha)
+                    library:update_theme("inline", color)
+                end})
+                :label({name = "Outline"})
+                :colorpicker({name = "Outline", color = themes.preset.outline, callback = function(color, alpha)
+                    library:update_theme("outline", color)
+                end})
+                :label({name = "Text Color"})
+                :colorpicker({name = "Main", color = themes.preset.text, callback = function(color, alpha)
+                    library:update_theme("text", color)
+                end})
+                :colorpicker({name = "Outline", color = themes.preset.text_outline, callback = function(color, alpha)
+                    library:update_theme("text_outline", color)
+                end})
+                :label({name = "Glow"})
+                :colorpicker({name = "Glow", color = themes.preset.glow, callback = function(color, alpha)
+                    library:update_theme("glow", color)
+                end})
+                :label({name = "UI Bind"})
+                :keybind({callback = function(bool)
+                    library.frame.Enabled = bool
+                end})
+                :toggle({name = "Keybind List", flag = "keybind_list", callback = function(bool)
+                    library.keybind_list_frame.Visible = bool
+                end})
+                
+    -- 
+
+
+library:config_list_update()
